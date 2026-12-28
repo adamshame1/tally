@@ -143,8 +143,8 @@ struct Training {
         var utcCalendar = Calendar(identifier: .gregorian); utcCalendar.timeZone = utc
         let (now, before) = MuscleMath.periods(days: 7, now: push.start, calendar: utcCalendar)
         check(now.contains(push.start) && now.upperBound == before.upperBound.addingTimeInterval(7 * 86400) && now.lowerBound == before.upperBound, "periods meet")
-        let totals = MuscleMath.totals(lifts, [imported, session(push.start.addingTimeInterval(-8 * 86400), .strava)], in: now)
-        check(totals == TrainingTotals(workouts: 1, seconds: 4680, volume: 1396, sets: 4, outings: 1, km: 1.41), "totals")
+        let totals = MuscleMath.totals(lifts, in: now)
+        check(totals == TrainingTotals(workouts: 1, seconds: 4680, volume: 1396, sets: 4), "totals")
 
         // Backups carry the sessions, and ones made before still load.
         var backup = Backup(); backup.lifts = lifts

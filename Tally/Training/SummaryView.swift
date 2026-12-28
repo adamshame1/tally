@@ -1,57 +1,12 @@
 import SwiftUI
 
-/// Weight training, runs and walks added up, and the muscles trained.
+/// Hevy workouts added up, and the muscles trained.
 struct SummarySections: View {
     let lifts: [Lift]
-    let sessions: [TrainingSession]
     let startImport: () -> Void
     @AppStorage("summaryDays") private var days = 30
 
     var body: some View {
-        let (now, before) = MuscleMath.periods(days: days, now: .now)
-        let current = MuscleMath.totals(lifts, sessions, in: now), previous = MuscleMath.totals(lifts, sessions, in: before)
-        let outings = sessions.contains { $0.kind != .workouts }
-
-        if !lifts.isEmpty || outings {
-            Section {
-                Picker("Period", selection: $days) {
-                    Text("Last 7 days").tag(7)
-                    Text("Last 30 days").tag(30)
-                    Text("Last 90 days").tag(90)
-                }
-            } footer: {
-                Text("Arrows compare with the \(days) days before.")
-            }
-        }
-
-        if !lifts.isEmpty {
-            Section("Weights") {
-                if current.workouts == 0 {
-                    Text("No weight training in the last \(days) days.").foregroundStyle(.secondary)
-                } else {
-                    grid {
-                        tile("Workouts", "\(current.workouts)", Double(current.workouts - previous.workouts)) { $0.kcalText }
-                        tile("Time", Self.hours(current.seconds), current.seconds - previous.seconds, Self.hours)
-                        tile("Volume", "\(current.volume.kcalText) kg", current.volume - previous.volume) { "\($0.kcalText) kg" }
-                        tile("Sets", "\(current.sets)", Double(current.sets - previous.sets)) { $0.kcalText }
-                    }
-                }
-            }
-        }
-
-        if outings {
-            Section("Runs & walks") {
-                if current.outings == 0 {
-                    Text("No runs or walks in the last \(days) days.").foregroundStyle(.secondary)
-                } else {
-                    grid {
-                        tile("Activities", "\(current.outings)", Double(current.outings - previous.outings)) { $0.kcalText }
-                        tile("Distance", "\(current.km.kmText) km", current.km - previous.km) { "\($0.kmText) km" }
-                    }
-                }
-            }
-        }
-
         if lifts.isEmpty {
             Section {
                 VStack(alignment: .leading, spacing: 4) {
@@ -62,17 +17,34 @@ struct SummarySections: View {
             } footer: {
                 Text(HevyFile.steps)
             }
-            if !outings {
-                Section {
-                    Text("Your runs and walks are added up here once Strava saves them to Apple Health.").foregroundStyle(.secondary)
-                }
-            }
         } else {
+            let (now, before) = MuscleMath.periods(days: days, now: .now)
+            let current = MuscleMath.totals(lifts, in: now), previous = MuscleMath.totals(lifts, in: before)
+            Section {
+                Picker("Period", selection: $days) {
+                    Text("Last 7 days").tag(7)
+                    Text("Last 30 days").tag(30)
+                    Text("Last 90 days").tag(90)
+                }
+                if current.workouts == 0 {
+                    Text("No workouts in the last \(days) days.").foregroundStyle(.secondary)
+                } else {
+                    grid {
+                        tile("Workouts", "\(current.workouts)", Double(current.workouts - previous.workouts)) { $0.kcalText }
+                        tile("Time", Self.hours(current.seconds), current.seconds - previous.seconds, Self.hours)
+                        tile("Volume", "\(current.volume.kcalText) kg", current.volume - previous.volume) { "\($0.kcalText) kg" }
+                        tile("Sets", "\(current.sets)", Double(current.sets - previous.sets)) { $0.kcalText }
+                    }
+                }
+            } footer: {
+                if current.workouts > 0 { Text("Arrows compare with the \(days) days before.") }
+            }
+
             Section("Muscle distribution") {
                 let a = MuscleMath.areas(MuscleMath.sets(in: lifts.filter { now.contains($0.start) }))
                 let b = MuscleMath.areas(MuscleMath.sets(in: lifts.filter { before.contains($0.start) }))
                 if a.isEmpty && b.isEmpty {
-                    Text("No weight training in this time.").foregroundStyle(.secondary)
+                    Text("No workouts to show.").foregroundStyle(.secondary)
                 } else {
                     MuscleChart(current: a, previous: b).padding(.vertical, 8)
                 }

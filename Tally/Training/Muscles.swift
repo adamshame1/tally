@@ -106,8 +106,6 @@ struct TrainingTotals: Equatable {
     var seconds = 0.0
     var volume = 0.0
     var sets = 0
-    var outings = 0
-    var km = 0.0
 }
 
 enum MuscleMath {
@@ -139,17 +137,13 @@ enum MuscleMath {
         return (day(1 - days)..<day(1), day(1 - 2 * days)..<day(1 - days))
     }
 
-    static func totals(_ lifts: [Lift], _ sessions: [TrainingSession], in range: Range<Date>) -> TrainingTotals {
+    static func totals(_ lifts: [Lift], in range: Range<Date>) -> TrainingTotals {
         var out = TrainingTotals()
         for lift in lifts where range.contains(lift.start) {
             out.workouts += 1
             out.seconds += lift.seconds
             out.volume += lift.volume
             out.sets += lift.exercises.reduce(0) { $0 + $1.sets.count }
-        }
-        for s in sessions where range.contains(s.start) && s.kind != .workouts {
-            out.outings += 1
-            out.km += s.km ?? 0
         }
         return out
     }

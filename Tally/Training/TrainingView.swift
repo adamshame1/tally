@@ -2,7 +2,7 @@ import Charts
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Runs and walks from Apple Health, weight training with the sets imported from Hevy, and a summary of both.
+/// Runs and walks from Apple Health, weight training with the sets imported from Hevy, and a summary of those.
 struct TrainingView: View {
     enum Part: String, CaseIterable, Identifiable {
         case cardio = "Runs & walks", weights = "Weights", summary = "Summary"
@@ -29,7 +29,7 @@ struct TrainingView: View {
                 case .cardio: CardioSections(sessions: health.sessions.filter { $0.kind != .workouts || $0.km != nil })
                 case .weights:
                     LiftSections(lifts: store.lifts, missing: LiftMath.missing(health.sessions, from: store.lifts)) { importing = true }
-                case .summary: SummarySections(lifts: store.lifts, sessions: health.sessions) { importing = true }
+                case .summary: SummarySections(lifts: store.lifts) { importing = true }
                 }
             }
             .navigationTitle("Training")
