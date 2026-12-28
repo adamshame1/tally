@@ -4,7 +4,19 @@
 set -euo pipefail
 app=$1
 id=$(defaults read "$app/Info" CFBundleIdentifier)
-phone=$(xcrun simctl list devices available | grep -E '^ +iPhone' | tail -1 | grep -oE '[0-9A-F-]{36}')
+xcrun simctl list runtimes
+# The newest Xcode can come without any iPhone set up, so make one.
+phone=$(xcrun simctl list -j | python3 -c '
+import json, sys
+all = json.load(sys.stdin)
+ready = [r for r in all["runtimes"] if r.get("isAvailable") and r.get("platform", "iOS") == "iOS" and "iOS" in r["identifier"]]
+if not ready: sys.exit("FAILED: no iOS simulator on this Mac")
+newest = max(ready, key=lambda r: [int(n) for n in r["version"].split(".")])
+phones = [t["identifier"] for t in newest.get("supportedDeviceTypes", []) if t["name"].startswith("iPhone")]
+if not phones: sys.exit("FAILED: no iPhone for " + newest["name"])
+print(phones[-1], newest["identifier"])')
+echo "using $phone"
+phone=$(xcrun simctl create Check $phone)
 xcrun simctl bootstatus "$phone" -b
 xcrun simctl install "$phone" "$app"
 open() {
