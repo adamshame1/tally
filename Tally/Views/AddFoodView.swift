@@ -275,11 +275,14 @@ private struct SearchSection: View {
     @State private var message: String?
 
     private var past: [FoodEntry] {
+        // A plain loop: a lazy filter runs its test more than once per food, which breaks `seen` and crashes.
         var seen = Set<String>()
-        return Array(history.lazy
-            .filter { text.isEmpty || $0.name.localizedCaseInsensitiveContains(text) }
-            .filter { seen.insert($0.name).inserted }
-            .prefix(5))
+        var found: [FoodEntry] = []
+        for food in history where text.isEmpty || food.name.localizedCaseInsensitiveContains(text) {
+            if seen.insert(food.name).inserted { found.append(food) }
+            if found.count == 5 { break }
+        }
+        return found
     }
 
     var body: some View {

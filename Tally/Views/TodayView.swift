@@ -6,6 +6,7 @@ struct TodayView: View {
     @Environment(HealthStore.self) private var health
     @Environment(ProfileStore.self) private var profile
     @Environment(\.scenePhase) private var phase
+    @Environment(\.modelContext) private var context
     @State private var day = Calendar.current.startOfDay(for: .now)
     @State private var followsToday = true
     @State private var adding = false
@@ -29,6 +30,16 @@ struct TodayView: View {
         }
         .sheet(isPresented: $adding) { AddFoodView(day: day) }
         .task {
+            #if DEBUG
+            // Checks/addfood.sh starts the app this way to see that Add food opens.
+            if UserDefaults.standard.bool(forKey: "checkAddFood") {
+                for n in 0..<30 {
+                    context.insert(FoodEntry(name: "Food \(n % 12)", kcal: 100, eatenAt: .now, estimated: false, macros: Macros(10, 10, 5, 2)))
+                }
+                adding = true
+                return
+            }
+            #endif
             // Asked any earlier, iPhone may not show the permission sheet.
             while UIApplication.shared.applicationState != .active {
                 do { try await Task.sleep(for: .milliseconds(200)) } catch { return }
