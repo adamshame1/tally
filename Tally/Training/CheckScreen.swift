@@ -1,6 +1,17 @@
 #if DEBUG
 import SwiftUI
 
+extension View {
+    /// Leaves a file for Checks/screens.sh once this has been on screen for a moment. A frozen or closed app never gets here.
+    func reportsDrawn() -> some View {
+        task {
+            guard ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-check") }) else { return }
+            do { try await Task.sleep(for: .seconds(3)) } catch { return }
+            try? Data().write(to: URL.temporaryDirectory.appendingPathComponent("drawn"))
+        }
+    }
+}
+
 /// Shows one Training screen with made-up workouts. Checks/screens.sh takes a picture of each.
 struct CheckScreen: View {
     let name: String
@@ -30,6 +41,7 @@ struct CheckScreen: View {
             }
             ready = true
         }
+        .reportsDrawn()
     }
 
     private static func day(_ back: Int) -> Date { Calendar.current.date(byAdding: .day, value: -back, to: .now)! }

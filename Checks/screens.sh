@@ -21,26 +21,34 @@ echo "using $phone"
 phone=$(xcrun simctl create Check $phone)
 xcrun simctl bootstatus "$phone" -b
 xcrun simctl install "$phone" "$app"
+files=$(xcrun simctl get_app_container "$phone" "$id" data)
+failed=
 open() {
-  local name=$1 wait=$2; shift 2
+  local name=$1 pid= problem="wasn't drawn in 150 seconds"; shift
+  rm -f "$files/tmp/drawn"
   pid=$(xcrun simctl launch --terminate-running-process "$phone" "$id" "$@" | awk '{print $NF}')
-  sleep "$wait"
-  if ! kill -0 "$pid" 2>/dev/null; then
-    echo "FAILED: the app closed on $name"
-    find ~/Library/Logs/DiagnosticReports -name 'Tally*' -exec head -c 6000 {} \; || true
-    exit 1
-  fi
+  # The app leaves this file when the screen is up. These Macs can be very slow.
+  for _ in $(seq 1 75); do
+    if ! kill -0 "$pid" 2>/dev/null; then problem="closed the app"; break; fi
+    if [ -e "$files/tmp/drawn" ]; then problem=; break; fi
+    sleep 2
+  done
+  sleep 4
+  if [ -z "$problem" ] && ! kill -0 "$pid" 2>/dev/null; then problem="closed the app"; fi
   xcrun simctl io "$phone" screenshot "$name.png" >/dev/null 2>&1
   sips -Z 900 "$name.png" --setProperty format jpeg --out "$name.jpg" >/dev/null
   echo "$name JPG:$(base64 -i "$name.jpg" | tr -d '\n')"
-  echo "opens: $name"
+  if [ -n "$problem" ]; then echo "FAILED: $name $problem"; failed=1; else echo "opens: $name"; fi
 }
-# The first launch in a new simulator is slow.
-open Manual 25 -checkAddFood YES -addFoodMode Manual
-open Describe 10 -checkAddFood YES -addFoodMode Describe
-open Search 10 -checkAddFood YES -addFoodMode Search
-open cardio 10 -checkScreen training -trainingPart "Runs & walks"
-open weights 10 -checkScreen training -trainingPart Weights
-open summary 10 -checkScreen training -trainingPart Summary
-open empty 10 -checkScreen empty -trainingPart Weights
-for screen in body session lift exercise weight; do open $screen 10 -checkScreen $screen; done
+open Manual -checkAddFood YES -addFoodMode Manual
+open Describe -checkAddFood YES -addFoodMode Describe
+open Search -checkAddFood YES -addFoodMode Search
+open cardio -checkScreen training -trainingPart "Runs & walks"
+open weights -checkScreen training -trainingPart Weights
+open summary -checkScreen training -trainingPart Summary
+open empty -checkScreen empty -trainingPart Weights
+for screen in body session lift exercise weight; do open $screen -checkScreen $screen; done
+if [ -n "$failed" ]; then
+  find ~/Library/Logs/DiagnosticReports -name 'Tally*' -exec head -c 6000 {} \; || true
+  exit 1
+fi

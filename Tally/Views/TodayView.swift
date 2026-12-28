@@ -28,7 +28,12 @@ struct TodayView: View {
                 }
                 .refreshable { await health.load(last: day) }
         }
-        .sheet(isPresented: $adding) { AddFoodView(day: day) }
+        .sheet(isPresented: $adding) {
+            AddFoodView(day: day)
+            #if DEBUG
+                .reportsDrawn()
+            #endif
+        }
         .task {
             #if DEBUG
             // Checks/screens.sh starts the app this way to see that Add food opens.

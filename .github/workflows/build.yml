@@ -47,7 +47,7 @@ jobs:
             -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build | xcbeautify --renderer github-actions
   screens:
     runs-on: macos-15-intel  # the Apple silicon ones can queue for a long time
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Choose the newest Xcode
