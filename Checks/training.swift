@@ -144,7 +144,7 @@ struct Training {
         let (now, before) = MuscleMath.periods(days: 7, now: push.start, calendar: utcCalendar)
         check(now.contains(push.start) && now.upperBound == before.upperBound.addingTimeInterval(7 * 86400) && now.lowerBound == before.upperBound, "periods meet")
         let totals = MuscleMath.totals(lifts, in: now)
-        check(totals == TrainingTotals(workouts: 1, seconds: 4680, volume: 1396, sets: 4), "totals")
+        check(totals == TrainingTotals(workouts: 1, seconds: 4680, volume: 1396), "totals")
 
         // Backups carry the sessions, and ones made before still load.
         var backup = Backup(); backup.lifts = lifts

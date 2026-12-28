@@ -33,7 +33,6 @@ struct SummarySections: View {
                         tile("Workouts", "\(current.workouts)", Double(current.workouts - previous.workouts)) { $0.kcalText }
                         tile("Time", Self.hours(current.seconds), current.seconds - previous.seconds, Self.hours)
                         tile("Volume", "\(current.volume.kcalText) kg", current.volume - previous.volume) { "\($0.kcalText) kg" }
-                        tile("Sets", "\(current.sets)", Double(current.sets - previous.sets)) { $0.kcalText }
                     }
                 }
             } footer: {
@@ -54,7 +53,7 @@ struct SummarySections: View {
     }
 
     private func grid(@ViewBuilder _ tiles: () -> some View) -> some View {
-        LazyVGrid(columns: [GridItem(.flexible(), alignment: .topLeading), GridItem(.flexible(), alignment: .topLeading)], spacing: 18, content: tiles)
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .topLeading), count: 3), content: tiles)
             .padding(.vertical, 8)
     }
 

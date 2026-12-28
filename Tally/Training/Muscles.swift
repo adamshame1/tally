@@ -105,7 +105,6 @@ struct TrainingTotals: Equatable {
     var workouts = 0
     var seconds = 0.0
     var volume = 0.0
-    var sets = 0
 }
 
 enum MuscleMath {
@@ -143,7 +142,6 @@ enum MuscleMath {
             out.workouts += 1
             out.seconds += lift.seconds
             out.volume += lift.volume
-            out.sets += lift.exercises.reduce(0) { $0 + $1.sets.count }
         }
         return out
     }
