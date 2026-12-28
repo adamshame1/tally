@@ -77,6 +77,14 @@ enum LiftMath {
         return counts.keys.sorted { (counts[$1]!, $0) < (counts[$0]!, $1) }
     }
 
+    /// Sessions under the day they started, newest first. `limit` keeps only that many sessions.
+    static func days(_ lifts: [Lift], limit: Int? = nil, calendar: Calendar = .current) -> [TrainingMath.Group<[Lift]>] {
+        let newest = lifts.sorted { $0.start > $1.start }.prefix(limit ?? lifts.count)
+        return Dictionary(grouping: newest) { calendar.startOfDay(for: $0.start) }
+            .map { TrainingMath.Group(start: $0.key, value: $0.value) }
+            .sorted { $0.start > $1.start }
+    }
+
     /// Gym sessions in Health that have no imported sets yet.
     static func missing(_ sessions: [TrainingSession], from lifts: [Lift]) -> [TrainingSession] {
         sessions.filter { s in

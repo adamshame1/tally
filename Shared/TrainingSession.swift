@@ -20,18 +20,18 @@ struct TrainingSession: Identifiable, Hashable {
 }
 
 enum TrainingMath {
-    struct Week<Value>: Identifiable {
+    struct Group<Value>: Identifiable {
         let start: Date
         let value: Value
         var id: Date { start }
     }
 
     /// The last `count` weeks, oldest first, each with the items that started in it. Quiet weeks stay in, empty.
-    static func weeks<T>(_ items: [T], count: Int, now: Date, calendar: Calendar = .current, start: (T) -> Date) -> [Week<[T]>] {
+    static func weeks<T>(_ items: [T], count: Int, now: Date, calendar: Calendar = .current, start: (T) -> Date) -> [Group<[T]>] {
         guard let current = calendar.dateInterval(of: .weekOfYear, for: now)?.start else { return [] }
         let grouped = Dictionary(grouping: items) { calendar.dateInterval(of: .weekOfYear, for: start($0))?.start ?? .distantPast }
         return (0..<count).reversed().compactMap { back in
-            calendar.date(byAdding: .weekOfYear, value: -back, to: current).map { Week(start: $0, value: grouped[$0] ?? []) }
+            calendar.date(byAdding: .weekOfYear, value: -back, to: current).map { Group(start: $0, value: grouped[$0] ?? []) }
         }
     }
 

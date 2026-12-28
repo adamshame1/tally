@@ -61,6 +61,13 @@ struct Training {
         let weeks = TrainingMath.weeks(lifts, count: 4, now: push.start) { $0.start }
         check(weeks.count == 4 && weeks.last?.value == [push] && weeks.map(\.value.count).reduce(0, +) == 2, "weeks")
 
+        // One heading per day, newest first, with two workouts on the same day together.
+        var second = push; second.start = push.start.addingTimeInterval(7200); second.title = "Later"
+        var inUTC = Calendar(identifier: .gregorian); inUTC.timeZone = utc
+        let days = LiftMath.days(lifts + [second], calendar: inUTC)
+        check(days.map { $0.value.map(\.title) } == [["Later", "Push, \"A\""], ["Early"]], "workouts by day")
+        check(LiftMath.days(lifts + [second], limit: 1, calendar: inUTC).map { $0.value.map(\.title) } == [["Later"]], "newest workout only")
+
         // Muscles, against the groups Hevy gives these exercises.
         let muscles: [(String, Muscle, [Muscle])] = [
             ("Bulgarian Split Squat (Dumbbell)", .quadriceps, [.glutes, .hamstrings]),

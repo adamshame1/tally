@@ -125,7 +125,20 @@ private struct LiftSections: View {
     let startImport: () -> Void
 
     var body: some View {
+        if lifts.isEmpty || !missing.isEmpty { importer }
+
         if !lifts.isEmpty {
+            WorkoutDays(lifts: lifts, limit: 3)
+            if lifts.count > 3 {
+                Section {
+                    NavigationLink("All \(lifts.count) workouts") {
+                        List { WorkoutDays(lifts: lifts, limit: nil) }
+                            .navigationTitle("Workouts")
+                            .navigationBarTitleDisplayMode(.inline)
+                    }
+                }
+            }
+
             let weeks = TrainingMath.weeks(lifts, count: 8, now: .now) { $0.start }
             Section("Volume each week") {
                 Chart(weeks) { week in
@@ -140,18 +153,7 @@ private struct LiftSections: View {
                     Text("\(volume(now).kcalText) kg in \(now.count) \(now.count == 1 ? "workout" : "workouts")").monospacedDigit()
                 }
             }
-        }
 
-        Section {
-            if !missing.isEmpty {
-                Text("\(missing.count) \(missing.count == 1 ? "workout" : "workouts") in Apple Health \(missing.count == 1 ? "has" : "have") no exercises here yet.")
-            }
-            Button("Import from Hevy", systemImage: "square.and.arrow.down", action: startImport)
-        } footer: {
-            Text(HevyFile.steps)
-        }
-
-        if !lifts.isEmpty {
             Section("Progress by exercise") {
                 let names = LiftMath.names(in: lifts)
                 ForEach(names.prefix(5), id: \.self) { ExerciseRow(name: $0, lifts: lifts) }
@@ -163,28 +165,87 @@ private struct LiftSections: View {
                     }
                 }
             }
-            let bests = LiftMath.bests(in: lifts)
-            Section("Workouts") {
-                ForEach(lifts.reversed()) { lift in
+
+            if missing.isEmpty { importer }
+        }
+    }
+
+    private var importer: some View {
+        Section {
+            if !missing.isEmpty {
+                Text("\(missing.count) \(missing.count == 1 ? "workout" : "workouts") in Apple Health \(missing.count == 1 ? "has" : "have") no exercises here yet.")
+            }
+            Button("Import from Hevy", systemImage: "square.and.arrow.down", action: startImport)
+        } footer: {
+            Text(HevyFile.steps)
+        }
+    }
+
+    private func volume(_ all: [Lift]) -> Double { all.reduce(0) { $0 + $1.volume } }
+}
+
+/// Workouts under the day they were done, newest first.
+private struct WorkoutDays: View {
+    let lifts: [Lift]
+    /// How many workouts to show. nil shows them all.
+    let limit: Int?
+
+    var body: some View {
+        let bests = LiftMath.bests(in: lifts)
+        ForEach(LiftMath.days(lifts, limit: limit)) { day in
+            Section(title(day.start)) {
+                ForEach(day.value) { lift in
                     let best = bests[lift.start] ?? []
-                    NavigationLink { LiftView(lift: lift, bests: best) } label: {
-                        LabeledContent {
-                            Text("\(lift.volume.kcalText) kg").monospacedDigit()
-                        } label: {
-                            Text(lift.title)
-                            Text("\(lift.start.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))), \(TrainingMath.timeText(lift.seconds))")
-                            if !best.isEmpty {
-                                Label("\(best.count) new best\(best.count == 1 ? "" : "s")", systemImage: "trophy.fill")
-                                    .font(.subheadline).foregroundStyle(Theme.running)
-                            }
-                        }
-                    }
+                    NavigationLink { LiftView(lift: lift, bests: best) } label: { card(lift, best.count) }
                 }
             }
         }
     }
 
-    private func volume(_ all: [Lift]) -> Double { all.reduce(0) { $0 + $1.volume } }
+    private func card(_ lift: Lift, _ bests: Int) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(lift.title).font(.headline)
+            HStack(alignment: .top, spacing: 24) {
+                stat("Time") { Text(TrainingMath.timeText(lift.seconds)) }
+                stat("Volume") { Text("\(lift.volume.kcalText) kg") }
+                if bests > 0 {
+                    stat(bests == 1 ? "New best" : "New bests") {
+                        HStack(spacing: 4) { Image(systemName: "trophy.fill").foregroundStyle(Theme.running); Text("\(bests)") }
+                    }
+                }
+            }
+            Divider()
+            ForEach(lift.exercises.prefix(3).indices, id: \.self) { i in
+                let exercise = lift.exercises[i]
+                HStack(spacing: 12) {
+                    MuscleBadge(exercise: exercise.name)
+                    Text("\(exercise.sets.count) \(exercise.sets.count == 1 ? "set" : "sets") \(exercise.name)")
+                }
+            }
+            if lift.exercises.count > 3 {
+                let more = lift.exercises.count - 3
+                Text("See \(more) more \(more == 1 ? "exercise" : "exercises")").font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 6)
+    }
+
+    private func stat(_ name: String, @ViewBuilder _ value: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(name).font(.footnote).foregroundStyle(.secondary)
+            value().monospacedDigit()
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// "Yesterday", "Fri 25 Dec", or with the year when it isn't this one.
+    private func title(_ day: Date) -> String {
+        let calendar = Calendar.current
+        if calendar.isDateInToday(day) { return "Today" }
+        if calendar.isDateInYesterday(day) { return "Yesterday" }
+        let style = Date.FormatStyle.dateTime.weekday(.abbreviated).day().month(.abbreviated)
+        return day.formatted(calendar.isDate(day, equalTo: .now, toGranularity: .year) ? style : style.year())
+    }
 }
 
 private struct ExerciseRow: View {
