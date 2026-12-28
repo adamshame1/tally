@@ -1,1 +1,58 @@
-# tally
+# Tally
+
+Compares the calories you eat with the calories you burn, and tracks your steps and morning weight.
+Burned calories and steps come from Apple Health, where Hevy, Strava and your iPhone all save them.
+
+## Install (needs Xcode 16 or later; Xcode 26 or later for on-device estimates)
+
+1. Open `Tally.xcodeproj`. Select the Tally target, then Signing & Capabilities, and pick your Apple ID as the team.
+   Do the same for the TallyWidget target.
+   If the bundle identifier is taken, select the Tally project (not a target), then Build Settings, search for
+   `TALLY_BUNDLE_ID` and change it there. The app, widget and their shared storage all follow it.
+2. Plug in your iPhone, choose it at the top of the window, and press Run.
+   Turn on Developer Mode on the phone if asked (Settings > Privacy & Security).
+3. Open Tally and allow every Health item, then fill in any missing body details in Settings.
+
+With a free Apple ID the app stops opening after 7 days. Press Run again to renew it.
+Don't delete the app first: your food log is stored inside it.
+
+## Updating from an earlier version
+
+Install over the old app, with the same team and bundle identifier, and your food log stays. If you had changed the
+identifier, put the same one in `TALLY_BUNDLE_ID`. Health asks for permission again because steps are new.
+
+## Back up, or move to another copy of the app
+
+Settings > Backup > Export backup saves foods, photos, weigh-ins, your goal and settings to one file. Import it in the
+other copy. Importing the same file twice doesn't add anything twice. Deleting Tally deletes its log, so export first.
+
+Settings > Automatic backup saves the same file once a day to a folder you choose, and keeps the newest 3. To get your
+log back after a reinstall, use Import backup and pick the latest file.
+
+## Add the widget
+
+Open Tally once, then touch and hold the Home Screen > Edit > Add Widget > Tally. There are small and medium sizes,
+plus two for the Lock Screen. iOS decides when widgets refresh; Tally asks for every 30 minutes and whenever you leave the app.
+
+## The companion
+
+Pip is a snail that starts each day in its shell and moves into bigger homes as you walk, reaching the castle at your
+daily step goal. It resets at midnight. Change the share of the goal each home needs in `Shared/Companion.swift`, and the drawings in `Shared/SnailArt.swift`.
+
+## The weight goal
+
+Weight > Weight goal takes a goal weight and a weekly pace, and works out what to eat each day: your usual burn
+(resting + the last 14 days' average activity) minus the pace, at 7,700 kcal per kg. It never goes under 1,500 kcal for men or
+1,200 for women, faster than 1% of your weight a week, or to a goal below BMI 18.5. The rules are in `Shared/WeightPlan.swift`.
+
+## Connect Hevy and Strava (no paid plan needed)
+
+- **Hevy:** turn on Apple Health sync and allow Active Calories. Only new workouts sync.
+- **Strava:** Settings > Manage Apps and Devices > Health > Send to Health.
+
+## How burned calories are worked out
+
+Resting (Mifflin-St Jeor, spread over the day) + iPhone movement outside workouts + workouts.
+The Day screen groups it as workouts, running and walking; walking includes everyday movement.
+A session saved by two apps counts once. If a workout has no calories, the iPhone's own figure for that time is kept.
+The rules are in `Shared/EnergyMath.swift`; the built-in foods are in `Tally/Food/FoodTable.swift`.

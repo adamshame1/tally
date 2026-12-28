@@ -1,0 +1,11 @@
+.DS_Store
+xcuserdata/
+*.xcuserstate
+DerivedData/
+build/
+*.ipa
+Payload/
+*.mobileprovision
+*.p12
+Tally auto *.plist
+Tally backup *.plist

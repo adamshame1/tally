@@ -1,0 +1,102 @@
+import SwiftData
+import SwiftUI
+import WidgetKit
+
+enum Appearance: String, CaseIterable, Identifiable {
+    case system, light, dark
+    var id: String { rawValue }
+    var label: String { self == .system ? "Automatic" : rawValue.capitalized }
+    var scheme: ColorScheme? {
+        switch self {
+        case .system: return nil
+        case .light: return .light
+        case .dark: return .dark
+        }
+    }
+}
+
+@main
+struct TallyApp: App {
+    @State private var health = HealthStore()
+    @State private var profile = ProfileStore()
+    @State private var backups = AutoBackup()
+    private let container: ModelContainer
+
+    init() {
+        do {
+            // Keep `groupContainer: .none`. Without it, SwiftData moves to the folder shared
+            // with the widget, and food logged in earlier versions would seem to disappear.
+            container = try ModelContainer(for: FoodEntry.self, MealPhoto.self, WeighIn.self,
+                                           configurations: ModelConfiguration(groupContainer: .none))
+        } catch {
+            fatalError("Couldn't open the food log: \(error)")
+        }
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .tint(Theme.eaten)
+                .environment(health)
+                .environment(profile)
+                .environment(backups)
+        }
+        .modelContainer(container)
+    }
+}
+
+private struct RootView: View {
+    private enum Page { case day, walk, weight, history, settings }
+
+    @Environment(HealthStore.self) private var health
+    @Environment(ProfileStore.self) private var profile
+    @Environment(AutoBackup.self) private var backups
+    @Environment(\.modelContext) private var context
+    @Environment(\.scenePhase) private var phase
+    @AppStorage(Prefs.appearance) private var appearance = Appearance.system
+    @State private var page = Page.day
+
+    var body: some View {
+        TabView(selection: $page) {
+            TodayView(openWalk: { page = .walk })
+                .tabItem { Label("Day", systemImage: "chart.bar.fill") }.tag(Page.day)
+            WalkView().tabItem { Label("Walk", systemImage: "figure.walk") }.tag(Page.walk)
+            WeightView().tabItem { Label("Weight", systemImage: "scalemass.fill") }.tag(Page.weight)
+            HistoryView().tabItem { Label("History", systemImage: "calendar") }.tag(Page.history)
+            SettingsView().tabItem { Label("Settings", systemImage: "gearshape") }.tag(Page.settings)
+        }
+        .preferredColorScheme(appearance.scheme)
+        .onOpenURL { url in
+            // The widget's + button. TodayView opens the form.
+            if url.host() == "add" { page = .day }
+        }
+        .task { await backups.run(context: context, profile: profile.value) }
+        .onChange(of: phase) { _, new in
+            if new == .active { Task { await backups.run(context: context, profile: profile.value) } }
+            // Leaving the app is the last moment before the widget can be seen.
+            if new == .background { updateWidget() }
+        }
+    }
+
+    private func updateWidget() {
+        let today = Calendar.current.startOfDay(for: .now)
+        guard let end = Calendar.current.date(byAdding: .day, value: 1, to: today) else { return }
+        let foods = (try? context.fetch(FetchDescriptor<FoodEntry>(
+            predicate: #Predicate { $0.eatenAt >= today && $0.eatenAt < end }))) ?? []
+        let saved = UserDefaults.standard
+        // Left before Health finished loading: keep the last target instead of a rougher one.
+        let target = health.usualActiveLoaded
+            ? WeightPlan.make(for: profile.value, active: health.usualActive, now: .now).target
+            : SharedStore.load()?.target
+        SharedStore.save(DaySnapshot(
+            day: today,
+            eaten: foods.reduce(0) { $0 + $1.kcal },
+            active: health.days[today]?.active ?? 0,
+            steps: health.steps[today] ?? 0,
+            stepGoal: saved.object(forKey: Prefs.stepGoal) as? Int ?? Prefs.defaultStepGoal,
+            profile: profile.value,
+            target: target
+        ))
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+}

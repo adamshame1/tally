@@ -1,0 +1,301 @@
+import SwiftData
+import SwiftUI
+
+/// A food waiting to be checked before it's saved.
+private struct Draft: Identifiable {
+    let id = UUID()
+    var name: String
+    /// Calories for one of whatever `quantity` counts.
+    var kcalEach: Double?
+    var quantity: Double? = 1
+    var note = ""
+    var estimated = false
+
+    var total: Double? {
+        guard let kcalEach, let quantity, quantity > 0 else { return nil }
+        return kcalEach * quantity
+    }
+}
+
+struct AddFoodView: View {
+    private enum Mode: String, CaseIterable, Identifiable {
+        case describe = "Describe", search = "Search", manual = "Enter"
+        var id: String { rawValue }
+    }
+
+    let day: Date
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var context
+    @State private var mode = Mode.describe
+    @State private var drafts: [Draft] = []
+    @State private var eatenAt: Date
+    @State private var photos: [PreparedPhoto] = []
+    @State private var loadingPhotos = false
+
+    init(day: Date) {
+        self.day = day
+        let calendar = Calendar.current
+        _eatenAt = State(initialValue: calendar.isDateInToday(day)
+            ? .now : calendar.date(bySettingHour: 12, minute: 0, second: 0, of: day) ?? day)
+    }
+
+    private var ready: Bool {
+        !loadingPhotos && !drafts.isEmpty && drafts.allSatisfy { $0.total != nil && !$0.name.isEmpty }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Picker("How to add", selection: $mode) {
+                    ForEach(Mode.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+
+                if !drafts.isEmpty { review }
+
+                switch mode {
+                case .describe: DescribeSection { drafts += $0 }
+                case .search: SearchSection { drafts.append($0) }
+                case .manual: ManualSection { drafts.append($0) }
+                }
+
+                Section {
+                    if !photos.isEmpty { photoStrip }
+                    AddPhotoButtons(loading: $loadingPhotos) { photos.append($0) }
+                } header: {
+                    Text("Photos")
+                } footer: {
+                    Text(drafts.isEmpty && !photos.isEmpty
+                         ? "Add at least one food above to save these photos."
+                         : "Saved with this meal, on this phone only.")
+                }
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .navigationTitle("Add food")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).disabled(!ready) }
+            }
+        }
+    }
+
+    private var review: some View {
+        Section {
+            ForEach($drafts) { $draft in DraftRow(draft: $draft) }
+                .onDelete { drafts.remove(atOffsets: $0) }
+            DatePicker("Time", selection: $eatenAt, in: ...max(Date.now, eatenAt))
+            LabeledContent("Total") {
+                Text("\(drafts.reduce(0) { $0 + ($1.total ?? 0) }.kcalText) kcal").bold().monospacedDigit()
+            }
+        } header: {
+            Text("Check before saving")
+        } footer: {
+            if drafts.contains(where: { $0.kcalEach == nil }) {
+                Text("Fill in the missing calories, or swipe left to remove that food.")
+            }
+        }
+    }
+
+    private var photoStrip: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 10) {
+                ForEach(photos) { photo in
+                    PhotoThumb(data: photo.thumbnail, size: 88)
+                        .overlay(alignment: .topTrailing) {
+                            Button { photos.removeAll { $0.id == photo.id } } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .symbolRenderingMode(.palette)
+                                    .foregroundStyle(.white, .black.opacity(0.6))
+                                    .font(.title3)
+                                    .padding(4)
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityLabel("Remove photo")
+                        }
+                }
+            }
+        }
+    }
+
+    private func save() {
+        let saved = photos.map { MealPhoto(image: $0.image, thumbnail: $0.thumbnail) }
+        for photo in saved { context.insert(photo) }
+        for d in drafts {
+            guard let total = d.total, let quantity = d.quantity else { continue }
+            let count = quantity == 1 ? "" : " × \(quantity.formatted(.number.precision(.fractionLength(0...2))))"
+            let food = FoodEntry(name: d.name + count, kcal: total, eatenAt: eatenAt, estimated: d.estimated)
+            context.insert(food)
+            food.photos = saved
+        }
+        dismiss()
+    }
+}
+
+private struct DraftRow: View {
+    @Binding var draft: Draft
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            TextField("Food", text: $draft.name)
+            if !draft.note.isEmpty { Text(draft.note).font(.subheadline).foregroundStyle(.secondary) }
+            HStack {
+                NumberField(title: "Amount", value: $draft.quantity)
+                    .frame(width: 56)
+                    .accessibilityLabel("Amount")
+                Text("×").foregroundStyle(.secondary)
+                NumberField(title: "kcal", value: $draft.kcalEach)
+                    .frame(width: 72)
+                    .accessibilityLabel("Calories each")
+                Text("kcal").foregroundStyle(.secondary)
+                Spacer()
+                Text(draft.total?.kcalText ?? "–").monospacedDigit()
+            }
+            .textFieldStyle(.roundedBorder)
+        }
+    }
+}
+
+private struct DescribeSection: View {
+    let add: ([Draft]) -> Void
+    @State private var text = ""
+    @State private var working = false
+
+    var body: some View {
+        Section {
+            TextField("Chicken rice, 2 eggs and a kopi", text: $text, axis: .vertical).lineLimit(3...6)
+            Button(working ? "Estimating…" : "Estimate calories") { Task { await estimate() } }
+                .disabled(working || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        } footer: {
+            Text(OnDeviceEstimator.isAvailable
+                 ? "Known foods use the built-in list. Your iPhone estimates the rest."
+                 : "Known foods use the built-in list. You fill in the calories for anything else.")
+        }
+    }
+
+    private func estimate() async {
+        working = true
+        defer { working = false }
+        var found: [Draft] = []
+        for food in MealParser.parse(text, using: FoodTable.all) {
+            if let match = food.match {
+                found.append(Draft(name: match.name, kcalEach: match.kcal, quantity: food.quantity,
+                                   note: "Typical, per \(match.portion)", estimated: true))
+            } else {
+                let guess = await OnDeviceEstimator.kcal(for: food.name)
+                found.append(Draft(name: food.name.capitalized, kcalEach: guess, quantity: food.quantity,
+                                   note: guess == nil ? "Not in the built-in list" : "Guessed by your iPhone, so check it",
+                                   estimated: guess != nil))
+            }
+        }
+        add(found)
+        if !found.isEmpty { text = "" }
+    }
+}
+
+private struct SearchSection: View {
+    let add: (Draft) -> Void
+    @Query(sort: \FoodEntry.eatenAt, order: .reverse) private var history: [FoodEntry]
+    @State private var text = ""
+    @State private var packaged: [PackagedFood] = []
+    @State private var searching = false
+    @State private var message: String?
+
+    private var past: [FoodEntry] {
+        var seen = Set<String>()
+        return Array(history.lazy
+            .filter { text.isEmpty || $0.name.localizedCaseInsensitiveContains(text) }
+            .filter { seen.insert($0.name).inserted }
+            .prefix(5))
+    }
+
+    var body: some View {
+        Section {
+            TextField("Food or brand", text: $text)
+                .submitLabel(.search)
+                .onSubmit { Task { await search() } }
+            Button(searching ? "Searching…" : "Search packaged foods") { Task { await search() } }
+                .disabled(searching || text.trimmingCharacters(in: .whitespaces).isEmpty)
+        } footer: {
+            if let message { Text(message) }
+        }
+
+        if !past.isEmpty {
+            Section("Logged before") {
+                ForEach(past) { e in
+                    row(e.name, "", e.kcal) { Draft(name: e.name, kcalEach: e.kcal, estimated: e.estimated) }
+                }
+            }
+        }
+
+        let known = MealParser.search(text, in: FoodTable.all)
+        if !known.isEmpty {
+            Section("Built-in list") {
+                ForEach(known) { f in
+                    row(f.name, f.portion, f.kcal) {
+                        Draft(name: f.name, kcalEach: f.kcal, note: "Typical, per \(f.portion)", estimated: true)
+                    }
+                }
+            }
+        }
+
+        if !packaged.isEmpty {
+            Section("Packaged foods") {
+                ForEach(packaged) { f in
+                    let grams = f.servingGrams ?? 100
+                    let portion = "\(grams.kcalText) g"
+                    row(f.name, f.brand.isEmpty ? portion : "\(f.brand), \(portion)", f.kcalPer100g * grams / 100) {
+                        Draft(name: f.name, kcalEach: f.kcalPer100g * grams / 100, note: "Per \(portion), Open Food Facts")
+                    }
+                }
+            }
+        }
+    }
+
+    private func row(_ name: String, _ note: String, _ kcal: Double, draft: @escaping () -> Draft) -> some View {
+        Button { add(draft()) } label: {
+            LabeledContent {
+                Text(kcal.kcalText).monospacedDigit()
+            } label: {
+                Text(name)
+                if !note.isEmpty { Text(note) }
+            }
+        }
+        .foregroundStyle(.primary)
+    }
+
+    private func search() async {
+        let query = text.trimmingCharacters(in: .whitespaces)
+        guard !query.isEmpty, !searching else { return }
+        searching = true
+        defer { searching = false }
+        do {
+            packaged = try await OpenFoodFacts.search(query)
+            message = packaged.isEmpty ? "No packaged foods found with calories listed." : nil
+        } catch {
+            packaged = []
+            message = "Couldn't reach Open Food Facts. Check your connection and try again."
+        }
+    }
+}
+
+private struct ManualSection: View {
+    let add: (Draft) -> Void
+    @State private var name = ""
+    @State private var kcal: Double?
+
+    var body: some View {
+        Section {
+            TextField("Food", text: $name)
+            NumberField(title: "Calories", value: $kcal)
+            Button("Add to list") {
+                add(Draft(name: name, kcalEach: kcal))
+                name = ""
+                kcal = nil
+            }
+            .disabled(name.isEmpty || kcal == nil)
+        }
+    }
+}
