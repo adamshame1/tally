@@ -204,6 +204,9 @@ final class HealthStore {
     }
 
     func loadSessions() async {
+        #if DEBUG
+        if showsSamples { return }
+        #endif
         guard HKHealthStore.isHealthDataAvailable() else { return }
         let from = Calendar.current.date(byAdding: .year, value: -1, to: .now)
         guard let found = try? await HKSampleQueryDescriptor(
@@ -245,7 +248,8 @@ final class HealthStore {
     }
 
     #if DEBUG
-    func show(_ samples: [TrainingSession]) { sessions = samples }
+    private var showsSamples = false
+    func show(_ samples: [TrainingSession]) { sessions = samples; showsSamples = true }
     #endif
 
     /// The last year of weights saved in Health, for example by a smart scale.

@@ -41,5 +41,6 @@ open Describe 10 -checkAddFood YES -addFoodMode Describe
 open Search 10 -checkAddFood YES -addFoodMode Search
 open cardio 10 -checkScreen training -trainingPart "Runs & walks"
 open weights 10 -checkScreen training -trainingPart Weights
+open summary 10 -checkScreen training -trainingPart Summary
 open empty 10 -checkScreen empty -trainingPart Weights
-for screen in session lift exercise weight; do open $screen 10 -checkScreen $screen; done
+for screen in body session lift exercise weight; do open $screen 10 -checkScreen $screen; done

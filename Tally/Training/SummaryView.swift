@@ -1,0 +1,277 @@
+import SwiftUI
+
+/// Weight training, runs and walks added up, and the muscles trained.
+struct SummarySections: View {
+    let lifts: [Lift]
+    let sessions: [TrainingSession]
+    @AppStorage("summaryDays") private var days = 30
+
+    var body: some View {
+        let (now, before) = MuscleMath.periods(days: days, now: .now)
+        let current = MuscleMath.totals(lifts, sessions, in: now), previous = MuscleMath.totals(lifts, sessions, in: before)
+
+        Section {
+            Picker("Period", selection: $days) {
+                Text("Last 7 days").tag(7)
+                Text("Last 30 days").tag(30)
+                Text("Last 90 days").tag(90)
+            }
+            LazyVGrid(columns: [GridItem(.flexible(), alignment: .topLeading), GridItem(.flexible(), alignment: .topLeading)], spacing: 18) {
+                tile("Weight workouts", "\(current.workouts)", Double(current.workouts - previous.workouts)) { $0.kcalText }
+                tile("Time lifting", TrainingMath.timeText(current.seconds), current.seconds - previous.seconds, TrainingMath.timeText)
+                tile("Volume", "\(current.volume.kcalText) kg", current.volume - previous.volume) { "\($0.kcalText) kg" }
+                tile("Sets", "\(current.sets)", Double(current.sets - previous.sets)) { $0.kcalText }
+                tile("Runs & walks", "\(current.outings)", Double(current.outings - previous.outings)) { $0.kcalText }
+                tile("Distance", "\(current.km.kmText) km", current.km - previous.km) { "\($0.kmText) km" }
+            }
+            .padding(.vertical, 8)
+        } footer: {
+            Text("Arrows compare with the \(days) days before.")
+        }
+
+        if lifts.isEmpty {
+            Section { Text("Import your workouts under Weights to see which muscles you trained.").foregroundStyle(.secondary) }
+        } else {
+            Section("Muscle distribution") {
+                let a = MuscleMath.areas(MuscleMath.sets(in: lifts.filter { now.contains($0.start) }))
+                let b = MuscleMath.areas(MuscleMath.sets(in: lifts.filter { before.contains($0.start) }))
+                if a.isEmpty && b.isEmpty {
+                    Text("No weight training in this time.").foregroundStyle(.secondary)
+                } else {
+                    MuscleChart(current: a, previous: b).padding(.vertical, 8)
+                }
+            }
+            BodySections(lifts: lifts)
+        }
+    }
+
+    private func tile(_ title: String, _ value: String, _ change: Double, _ text: (Double) -> String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title).font(.subheadline).foregroundStyle(.secondary)
+            Text(value).font(.title3.weight(.semibold)).monospacedDigit().minimumScaleFactor(0.7).lineLimit(1)
+            if abs(change) < 0.005 {
+                Text("Same").font(.subheadline).foregroundStyle(.secondary)
+            } else {
+                Label(text(abs(change)), systemImage: change > 0 ? "arrow.up" : "arrow.down")
+                    .labelStyle(Tight())
+                    .font(.subheadline).monospacedDigit()
+                    .foregroundStyle(change > 0 ? AnyShapeStyle(Theme.movement) : AnyShapeStyle(.secondary))
+                    .accessibilityLabel("\(change > 0 ? "Up" : "Down") \(text(abs(change)))")
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private struct Tight: LabelStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            HStack(spacing: 4) { configuration.icon; configuration.title }
+        }
+    }
+}
+
+/// Sets for each part of the body on six spokes, this period over the one before.
+private struct MuscleChart: View {
+    let current: [BodyArea: Double]
+    let previous: [BodyArea: Double]
+
+    var body: some View {
+        VStack(spacing: 12) {
+            GeometryReader { box in
+                let centre = CGPoint(x: box.size.width / 2, y: box.size.height / 2)
+                let radius = min(box.size.width / 2 - 70, box.size.height / 2 - 26)
+                let most = max(1, (Array(current.values) + Array(previous.values)).max() ?? 1)
+                ZStack {
+                    ForEach(1..<5) { ring in
+                        shape(centre, radius) { _ in Double(ring) / 4 }.stroke(Color.secondary.opacity(0.25), lineWidth: 1)
+                    }
+                    Path { p in
+                        for i in BodyArea.allCases.indices { p.move(to: centre); p.addLine(to: point(centre, radius, i)) }
+                    }
+                    .stroke(Color.secondary.opacity(0.25), lineWidth: 1)
+                    shape(centre, radius) { (previous[$0] ?? 0) / most }.stroke(Theme.resting, style: StrokeStyle(lineWidth: 2, lineJoin: .round, dash: [5, 4]))
+                    shape(centre, radius) { (current[$0] ?? 0) / most }.fill(Theme.workout.opacity(0.25))
+                    shape(centre, radius) { (current[$0] ?? 0) / most }.stroke(Theme.workout, style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
+                    ForEach(BodyArea.allCases.indices, id: \.self) { i in
+                        let area = BodyArea.allCases[i], corner = point(centre, radius, i)
+                        VStack(spacing: 0) {
+                            Text(area.rawValue).foregroundStyle(.secondary)
+                            Text((current[area] ?? 0).setsText).fontWeight(.semibold).monospacedDigit()
+                        }
+                        .font(.footnote)
+                        .position(x: corner.x + (corner.x - centre.x) / radius * 34, y: corner.y + (corner.y - centre.y) / radius * 20)
+                    }
+                }
+            }
+            .frame(height: 270)
+            HStack(spacing: 18) {
+                legend("This period") { Capsule().fill(Theme.workout).frame(width: 18, height: 3) }
+                legend("Before") {
+                    Path { $0.move(to: CGPoint(x: 0, y: 1.5)); $0.addLine(to: CGPoint(x: 18, y: 1.5)) }
+                        .stroke(Theme.resting, style: StrokeStyle(lineWidth: 2, dash: [5, 4])).frame(width: 18, height: 3)
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Sets per body part. " + BodyArea.allCases.map {
+            "\($0.rawValue) \((current[$0] ?? 0).setsText), before \((previous[$0] ?? 0).setsText)"
+        }.joined(separator: ". "))
+    }
+
+    private func legend(_ text: String, @ViewBuilder mark: () -> some View) -> some View {
+        HStack(spacing: 6) { mark(); Text(text).font(.footnote).foregroundStyle(.secondary) }
+    }
+
+    /// The first corner is at the top right and the rest go clockwise.
+    private func point(_ centre: CGPoint, _ length: Double, _ i: Int) -> CGPoint {
+        let angle = (Double(i) * 60 - 60) * .pi / 180
+        return CGPoint(x: centre.x + length * cos(angle), y: centre.y + length * sin(angle))
+    }
+
+    private func shape(_ centre: CGPoint, _ radius: Double, _ share: (BodyArea) -> Double) -> Path {
+        var p = Path()
+        p.addLines(BodyArea.allCases.indices.map { point(centre, radius * share(BodyArea.allCases[$0]), $0) })
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// The muscles trained in a week, or on one day of it.
+struct BodySections: View {
+    let lifts: [Lift]
+    /// 0 is this week, -1 the one before.
+    @State private var week = 0
+    /// nil shows the whole week.
+    @State private var picked: Date?
+
+    var body: some View {
+        let calendar = Calendar.current
+        let start = calendar.date(byAdding: .weekOfYear, value: week, to: calendar.dateInterval(of: .weekOfYear, for: .now)?.start ?? .now) ?? .now
+        let days = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
+        let mine = lifts.filter { lift in
+            picked.map { calendar.isDate(lift.start, inSameDayAs: $0) } ?? days.contains { calendar.isDate(lift.start, inSameDayAs: $0) }
+        }
+        let sets = MuscleMath.sets(in: mine)
+
+        Section("Body distribution") {
+            HStack {
+                Button("Week before", systemImage: "chevron.left") { move(-1) }
+                Spacer()
+                Text("\(start.formatted(.dateTime.day().month(.abbreviated))) – \((days.last ?? start).formatted(.dateTime.day().month(.abbreviated)))")
+                    .font(.headline)
+                Spacer()
+                Button("Week after", systemImage: "chevron.right") { move(1) }.disabled(week == 0)
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.borderless)
+            .listRowSeparator(.hidden)
+
+            HStack(spacing: 6) {
+                ForEach(days, id: \.self) { day in
+                    let on = picked == day, trained = lifts.contains { calendar.isDate($0.start, inSameDayAs: day) }
+                    Button { picked = on ? nil : day } label: {
+                        VStack(spacing: 5) {
+                            Text(day.formatted(.dateTime.weekday(.narrow))).font(.caption).foregroundStyle(on ? AnyShapeStyle(.background) : AnyShapeStyle(.secondary))
+                            Text(day.formatted(.dateTime.day())).font(.callout.weight(.medium)).monospacedDigit()
+                                .foregroundStyle(on ? AnyShapeStyle(.background) : AnyShapeStyle(.primary))
+                            Circle().fill(trained ? (on ? AnyShapeStyle(.background) : AnyShapeStyle(Theme.workout)) : AnyShapeStyle(.clear)).frame(width: 5, height: 5)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 58)
+                        .background(on ? AnyShapeStyle(Theme.workout) : AnyShapeStyle(.quaternary.opacity(0.5)), in: RoundedRectangle(cornerRadius: 10))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(day.formatted(date: .complete, time: .omitted) + (trained ? ", trained" : ""))
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+            .listRowSeparator(.hidden)
+
+            BodyMap(sets: sets)
+                .frame(height: 300)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+        }
+
+        Section {
+            if sets.isEmpty {
+                Text(picked == nil ? "No weight training this week." : "No weight training on this day.").foregroundStyle(.secondary)
+            } else {
+                LabeledContent { Text(sets.values.reduce(0, +).setsText).fontWeight(.semibold).monospacedDigit() } label: { Text("Total").fontWeight(.semibold) }
+                ForEach(Muscle.allCases.filter { sets[$0] != nil }.sorted { (sets[$0] ?? 0) > (sets[$1] ?? 0) }) { muscle in
+                    LabeledContent(muscle.label) { Text((sets[muscle] ?? 0).setsText).monospacedDigit() }
+                }
+                LabeledContent("Not trained") {
+                    Text(Muscle.allCases.filter { sets[$0] == nil }.map(\.rawValue).joined(separator: ", ")).multilineTextAlignment(.trailing)
+                }
+            }
+        } header: {
+            Text("Sets per muscle")
+        } footer: {
+            let unknown = MuscleMath.unknown(in: mine)
+            Text("The main muscle of an exercise gets a whole set and the ones that help get half."
+                 + (unknown.isEmpty ? "" : " Not counted, because the name doesn't say which muscle: \(unknown.joined(separator: ", ")).")
+                 + (picked == nil ? " Tap a day to see only that one." : " Tap the day again to see the whole week."))
+        }
+    }
+
+    private func move(_ by: Int) {
+        week = min(0, week + by)
+        picked = nil
+    }
+}
+
+/// The body from the front and the back. The more sets a muscle had, the stronger its colour.
+private struct BodyMap: View {
+    let sets: [Muscle: Double]
+
+    var body: some View {
+        Canvas { canvas, size in
+            let gap = 14.0
+            let scale = min(size.height / BodyArt.height, (size.width - gap) / (2 * BodyArt.width))
+            let left = (size.width - 2 * BodyArt.width * scale - gap) / 2, most = max(1, sets.values.max() ?? 1)
+            for (i, muscles) in [Self.front, Self.back].enumerated() {
+                let origin = CGAffineTransform(translationX: left + Double(i) * (BodyArt.width * scale + gap), y: 0).scaledBy(x: scale, y: scale)
+                let mirror = origin.translatedBy(x: BodyArt.width, y: 0).scaledBy(x: -1, y: 1)
+                for side in [origin, mirror] {
+                    canvas.fill(Self.outline.applying(side), with: .color(.secondary.opacity(0.25)))
+                    var inside = canvas
+                    inside.clip(to: Self.outline.applying(side))
+                    for (muscle, path) in muscles {
+                        let place = path.applying(side)
+                        inside.fill(place, with: .color(.secondary.opacity(0.3)))
+                        if let done = sets[muscle] { inside.fill(place, with: .color(Theme.workout.opacity(0.35 + 0.65 * done / most))) }
+                    }
+                }
+            }
+        }
+        .accessibilityElement()
+        .accessibilityLabel("Front and back of the body, with the trained muscles coloured")
+    }
+
+    private static let outline = path(BodyArt.outline)
+    private static let front = BodyArt.front.map { ($0.0, path($0.1)) }
+    private static let back = BodyArt.back.map { ($0.0, path($0.1)) }
+
+    private static func path(_ text: String) -> Path {
+        var out = Path(), rest = text.split(separator: " ")[...]
+        func next() -> CGPoint {
+            let x = Double(rest.removeFirst()) ?? 0, y = Double(rest.removeFirst()) ?? 0
+            return CGPoint(x: x, y: y)
+        }
+        while let step = rest.popFirst() {
+            switch step {
+            case "M": out.move(to: next())
+            case "L": out.addLine(to: next())
+            case "C":
+                let a = next(), b = next(), end = next()
+                out.addCurve(to: end, control1: a, control2: b)
+            default: out.closeSubpath()
+            }
+        }
+        return out
+    }
+}
+
+extension Double {
+    /// "3.5" or "12"
+    var setsText: String { formatted(.number.precision(.fractionLength(0...1))) }
+}

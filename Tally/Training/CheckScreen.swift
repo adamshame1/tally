@@ -18,6 +18,7 @@ struct CheckScreen: View {
                         ExerciseView(name: "Seated Row (Machine)", points: LiftMath.history(of: "Seated Row (Machine)", in: LiftStore.shared.lifts))
                     }
                 case "weight": NavigationStack { WeightView() }
+                case "body": NavigationStack { List { BodySections(lifts: LiftStore.shared.lifts) } }
                 default: TrainingView()
                 }
             }
@@ -54,6 +55,7 @@ struct CheckScreen: View {
         return Lift(title: ["Push", "Pull", "Legs"][n % 3], start: start, end: start.addingTimeInterval(4680), exercises: [
             .init(name: "Seated Row (Machine)", sets: sets(40 + up * 1.5, 8)),
             .init(name: n % 2 == 0 ? "Chest Press (Machine)" : "Lat Pulldown (Cable)", sets: sets(45 + up, 10)),
+            .init(name: ["Leg Press Horizontal (Machine)", "Romanian Deadlift (Dumbbell)", "Lateral Raise (Cable)"][n % 3], sets: sets(30 + up, 12)),
             .init(name: "Pull Up", sets: [.init(type: "normal", reps: 8)]),
         ])
     }

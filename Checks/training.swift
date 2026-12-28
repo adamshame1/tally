@@ -61,6 +61,91 @@ struct Training {
         let weeks = TrainingMath.weeks(lifts, count: 4, now: push.start) { $0.start }
         check(weeks.count == 4 && weeks.last?.value == [push] && weeks.map(\.value.count).reduce(0, +) == 2, "weeks")
 
+        // Muscles, against the groups Hevy gives these exercises.
+        let muscles: [(String, Muscle, [Muscle])] = [
+            ("Bulgarian Split Squat (Dumbbell)", .quadriceps, [.glutes, .hamstrings]),
+            ("Seated Row (Machine)", .upperBack, [.lats, .biceps, .forearms]),
+            ("Iso-Lateral Row (Machine)", .upperBack, [.lats, .biceps, .forearms]),
+            ("Iso-Lateral High Row (Machine)", .lats, [.upperBack, .biceps, .forearms]),
+            ("Iso-Lateral Chest Press (Machine)", .chest, [.shoulders, .triceps]),
+            ("Lateral Raise (Cable)", .shoulders, []),
+            ("Single Arm Lateral Raise (Cable)", .shoulders, []),
+            ("Knee Raise Parallel Bars", .abdominals, []),
+            ("Leg Raise Parallel Bars", .abdominals, []),
+            ("Chest Fly (Machine)", .chest, []),
+            ("Incline Chest Fly (Dumbbell)", .chest, []),
+            ("Bicep Curl (Cable)", .biceps, []),
+            ("Behind the Back Curl (Cable)", .biceps, []),
+            ("Triceps Kickback (Cable)", .triceps, []),
+            ("Overhead Triceps Extension (Cable)", .triceps, []),
+            ("Triceps Pushdown", .triceps, []),
+            ("Triceps Pressdown", .triceps, []),
+            ("Skullcrusher (Dumbbell)", .triceps, []),
+            ("Chest Press (Machine)", .chest, [.shoulders, .triceps]),
+            ("Incline Bench Press (Smith Machine)", .chest, [.shoulders, .triceps]),
+            ("Hip Adduction (Machine)", .adductors, []),
+            ("Hip Abduction (Machine)", .abductors, []),
+            ("Vertical Traction (Machine)", .lats, [.upperBack, .biceps, .forearms]),
+            ("Romanian Deadlift (Dumbbell)", .hamstrings, [.glutes, .lowerBack, .upperBack, .lats]),
+            ("Single Leg Romanian Deadlift (Dumbbell)", .hamstrings, [.glutes, .lowerBack]),
+            ("Single Leg Romanian Deadlift (Barbell)", .hamstrings, [.glutes, .lowerBack, .upperBack, .lats]),
+            ("Deadlift (Barbell)", .glutes, [.hamstrings, .quadriceps, .lowerBack, .upperBack, .lats, .traps]),
+            ("Rack Pull", .upperBack, [.glutes, .hamstrings, .lowerBack, .lats, .traps]),
+            ("Rear Delt Reverse Fly (Machine)", .shoulders, [.upperBack]),
+            ("Shoulder Press (Machine Plates)", .shoulders, [.triceps]),
+            ("Leg Extension (Machine)", .quadriceps, []),
+            ("Cable Crunch", .abdominals, []),
+            ("Bicycle Crunch Raised Legs", .abdominals, []),
+            ("Plank", .abdominals, []),
+            ("Reverse Plank", .abdominals, [.triceps]),
+            ("Plank Pushup", .chest, [.shoulders, .triceps, .abdominals]),
+            ("Lat Pulldown - Close Grip (Cable)", .lats, [.upperBack, .biceps, .forearms]),
+            ("Reverse Grip Lat Pulldown (Cable)", .lats, [.upperBack, .biceps]),
+            ("Straight Arm Lat Pulldown (Cable)", .lats, [.triceps]),
+            ("Pullover (Machine)", .lats, [.upperBack, .chest, .triceps]),
+            ("Cable Pull Through", .glutes, [.hamstrings, .lowerBack]),
+            ("Leg Press Horizontal (Machine)", .quadriceps, [.glutes, .hamstrings]),
+            ("Hammer Curl (Dumbbell)", .biceps, [.forearms]),
+            ("Reverse Curl (Dumbbell)", .biceps, [.forearms]),
+            ("Preacher Curl (Barbell)", .biceps, []),
+            ("Seated Cable Row - Bar Wide Grip", .upperBack, [.lats, .traps, .biceps, .forearms]),
+            ("Seated Cable Row - V Grip (Cable)", .upperBack, [.lats, .biceps, .forearms]),
+            ("Hip Thrust (Barbell)", .glutes, [.hamstrings, .quadriceps, .adductors]),
+            ("Single Leg Hip Thrust (Dumbbell)", .glutes, [.hamstrings, .quadriceps]),
+            ("Behind the Back Wrist Curl (Barbell)", .forearms, []),
+            ("Reverse Wrist Curl (Dumbbell)", .forearms, []),
+            ("Seated Leg Curl (Machine)", .hamstrings, [.calves]),
+            ("Single Leg Standing Calf Raise (Machine)", .calves, []),
+            ("Calf Extension (Machine)", .calves, []),
+            ("Face Pull", .shoulders, [.biceps]),
+            ("Hack Squat (Machine)", .quadriceps, [.glutes, .hamstrings]),
+            ("Sumo Squat (Barbell)", .quadriceps, [.hamstrings, .glutes, .adductors]),
+            ("Chest Dip", .chest, [.shoulders, .triceps]),
+            ("Chest Dip (Weighted)", .chest, [.shoulders, .triceps]),
+            ("Shrug (Barbell)", .traps, [.neck]),
+            ("Pull Up (Assisted)", .lats, [.upperBack, .biceps, .forearms]),
+            ("Back Extension (Hyperextension)", .lowerBack, [.hamstrings, .glutes]),
+            ("Back Extension (Machine)", .lowerBack, []),
+            ("Pike Pushup", .shoulders, [.triceps, .chest]),
+            ("Push Up", .chest, [.shoulders, .triceps]),
+            ("Clap Push Ups", .chest, [.shoulders, .triceps]),
+        ]
+        for (name, main, helpers) in muscles {
+            let got = Trained(exercise: name)
+            check(got?.main == main && Set(got?.helpers ?? []) == Set(helpers), "muscles for \(name): \(String(describing: got))")
+        }
+        for name in ["Elliptical Trainer", "Pilates", "Something New"] { check(Trained(exercise: name) == nil, "guessed at \(name)") }
+
+        // Three sets of rows, one a warm-up, and a plank.
+        let early = MuscleMath.sets(in: [push])
+        check(early == [.upperBack: 3, .lats: 1.5, .biceps: 1.5, .forearms: 1.5, .abdominals: 1], "sets per muscle")
+        check(MuscleMath.areas(early) == [.back: 4.5, .arms: 3, .core: 1], "sets per area")
+        var utcCalendar = Calendar(identifier: .gregorian); utcCalendar.timeZone = utc
+        let (now, before) = MuscleMath.periods(days: 7, now: push.start, calendar: utcCalendar)
+        check(now.contains(push.start) && now.upperBound == before.upperBound.addingTimeInterval(7 * 86400) && now.lowerBound == before.upperBound, "periods meet")
+        let totals = MuscleMath.totals(lifts, [imported, session(push.start.addingTimeInterval(-8 * 86400), .strava)], in: now)
+        check(totals == TrainingTotals(workouts: 1, seconds: 4680, volume: 1396, sets: 4, outings: 1, km: 1.41), "totals")
+
         // Backups carry the sessions, and ones made before still load.
         var backup = Backup(); backup.lifts = lifts
         let data = try backup.encoded()

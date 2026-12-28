@@ -46,6 +46,7 @@ Nutrition goals, a small square with today's calories and nutrients against your
 
 The Training tab shows runs, walks and rides from Apple Health with distance, pace and route, and weight training with exercises and sets.
 Apple Health can't store sets, so those come from Hevy's Export Workouts file: import it in the tab, or share it to the app.
+The Summary part adds both up, and shows which muscles you trained, from the exercise names (`Tally/Training/Muscles.swift`).
 Importing again adds what's new. The sessions are kept in `lifts.json` in the app and are part of every backup.
 
 ## The companion
