@@ -24,8 +24,16 @@ struct Draw {
                 .padding(12).background(.gray).environment(\.colorScheme, scheme)
             }
         }
-        let renderer = ImageRenderer(content: sheet)
-        guard let image = renderer.cgImage,
+        // Drawn into a bitmap by the processor, because GitHub's Intel Macs have no graphics chip.
+        var image: CGImage?
+        ImageRenderer(content: sheet).render { size, draw in
+            guard let bitmap = CGContext(data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8,
+                                         bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                         bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
+            draw(bitmap)
+            image = bitmap.makeImage()
+        }
+        guard let image,
               let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { fatalError("Nothing drawn") }
         try png.write(to: URL(fileURLWithPath: CommandLine.arguments[1]))
     }
