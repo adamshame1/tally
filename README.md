@@ -42,6 +42,12 @@ plus two for the Lock Screen.
 There is also a walking widget: swipe across in Tally's widget list to Snail trail, where Pip crawls towards the castle, or
 Nutrition goals, a small square with today's calories and nutrients against your goals. iOS decides when widgets refresh; Tally asks for every 30 minutes and whenever you leave the app.
 
+## Training
+
+The Training tab shows runs, walks and rides from Apple Health with distance, pace and route, and weight training with exercises and sets.
+Apple Health can't store sets, so those come from Hevy's Export Workouts file: import it in the tab, or share it to the app.
+Importing again adds what's new. The sessions are kept in `lifts.json` in the app and are part of every backup.
+
 ## The companion
 
 Pip is a snail that starts each day in its shell and moves into bigger homes as you walk, reaching the castle at your
@@ -49,7 +55,7 @@ daily step goal. It resets at midnight. Change the share of the goal each home n
 
 ## The weight goal
 
-Weight > Weight goal takes a goal weight and a weekly pace, and works out what to eat each day: your usual burn
+Settings > Weight > Weight goal takes a goal weight and a weekly pace, and works out what to eat each day: your usual burn
 (resting + the last 14 days' average activity) minus the pace, at 7,700 kcal per kg. It never goes under 1,500 kcal for men or
 1,200 for women, faster than 1% of your weight a week, or to a goal below BMI 18.5. The rules are in `Shared/WeightPlan.swift`.
 

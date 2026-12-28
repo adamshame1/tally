@@ -21,6 +21,14 @@ struct SettingsView: View {
                     .pickerStyle(.segmented)
                 }
 
+                Section {
+                    NavigationLink { WeightView() } label: {
+                        LabeledContent("Weight", value: profile.value.weightKg.map { "\($0.kgText) kg" } ?? "Not set")
+                    }
+                } footer: {
+                    Text("Your weigh-ins, progress and weight goal.")
+                }
+
                 Section("Walking") {
                     Stepper("Daily goal: \(stepGoal.formatted()) steps", value: $stepGoal, in: 1000...40000, step: 500)
                     LabeledContent("Companion's name") {

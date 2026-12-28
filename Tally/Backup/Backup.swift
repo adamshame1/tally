@@ -53,6 +53,8 @@ struct Backup: Codable, Equatable {
     var stepGoal: Int?
     var companionName: String?
     var appearance: String?
+    /// Sessions imported from Hevy. Missing in backups made before the Training tab.
+    var lifts: [Lift]?
 
     func encoded() throws -> Data {
         let encoder = PropertyListEncoder()

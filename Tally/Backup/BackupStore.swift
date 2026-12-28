@@ -24,6 +24,8 @@ enum BackupStore {
         backup.stepGoal = saved.object(forKey: Prefs.stepGoal) as? Int
         backup.companionName = saved.string(forKey: Prefs.companionName)
         backup.appearance = saved.string(forKey: Prefs.appearance)
+        let lifts = LiftStore.saved()
+        backup.lifts = lifts.isEmpty ? nil : lifts
         return backup
     }
 
@@ -72,6 +74,10 @@ enum BackupStore {
         if let goal = backup.stepGoal { saved.set(goal, forKey: Prefs.stepGoal) }
         if let name = backup.companionName { saved.set(name, forKey: Prefs.companionName) }
         if let look = backup.appearance { saved.set(look, forKey: Prefs.appearance) }
+
+        // What's already here wins, as with weigh-ins.
+        let known = LiftStore.shared.lifts
+        if let lifts = backup.lifts { try LiftStore.shared.add(LiftMath.merged(lifts, with: known)) }
 
         return "Added \(Backup.summary(foods: missing.count, photos: photos.count, weights: weights)). "
             + "The backup contains \(Backup.summary(foods: backup.foods.count, photos: backup.photos.count, weights: backup.weights.count))."

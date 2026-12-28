@@ -83,7 +83,7 @@ struct BackupSection: View {
         } header: {
             Text("Backup")
         } footer: {
-            Text("Saves your foods, photos, weigh-ins, goal and settings to one file. Importing adds what's missing and never deletes anything. Steps and workouts stay in Apple Health.")
+            Text("Saves your foods, photos, weigh-ins, Hevy workouts, goals and settings to one file. Importing adds what's missing and never deletes anything. Steps, runs and walks stay in Apple Health.")
         }
         .alert(title, isPresented: $showingResult) {
             Button("OK", role: .cancel) {}

@@ -37,7 +37,13 @@ struct TallyApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
+            Group {
+                #if DEBUG
+                if let screen = UserDefaults.standard.string(forKey: "checkScreen") { CheckScreen(name: screen) } else { RootView() }
+                #else
+                RootView()
+                #endif
+            }
                 .tint(Theme.eaten)
                 .environment(health)
                 .environment(profile)
@@ -48,7 +54,7 @@ struct TallyApp: App {
 }
 
 private struct RootView: View {
-    private enum Page { case day, walk, weight, history, settings }
+    private enum Page { case day, walk, training, history, settings }
 
     @Environment(HealthStore.self) private var health
     @Environment(ProfileStore.self) private var profile
@@ -63,7 +69,7 @@ private struct RootView: View {
             TodayView(openWalk: { page = .walk })
                 .tabItem { Label("Day", systemImage: "chart.bar.fill") }.tag(Page.day)
             WalkView().tabItem { Label("Walk", systemImage: "figure.walk") }.tag(Page.walk)
-            WeightView().tabItem { Label("Weight", systemImage: "scalemass.fill") }.tag(Page.weight)
+            TrainingView().tabItem { Label("Training", systemImage: "dumbbell.fill") }.tag(Page.training)
             HistoryView().tabItem { Label("History", systemImage: "calendar") }.tag(Page.history)
             SettingsView().tabItem { Label("Settings", systemImage: "gearshape") }.tag(Page.settings)
         }
@@ -72,6 +78,12 @@ private struct RootView: View {
             // The widget's + button. TodayView opens the form.
             if url.host() == "add" || url.host() == "day" { page = .day }
             if url.host() == "walk" { page = .walk }
+            // A Hevy export shared to this app.
+            if url.isFileURL {
+                page = .training
+                UserDefaults.standard.set(TrainingView.Part.weights.rawValue, forKey: "trainingPart")
+                LiftStore.shared.importHevy(url)
+            }
         }
         .task { await backups.run(context: context, profile: profile.value) }
         .onChange(of: phase) { _, new in

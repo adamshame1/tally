@@ -31,7 +31,7 @@ struct TodayView: View {
         .sheet(isPresented: $adding) { AddFoodView(day: day) }
         .task {
             #if DEBUG
-            // Checks/addfood.sh starts the app this way to see that Add food opens.
+            // Checks/screens.sh starts the app this way to see that Add food opens.
             if UserDefaults.standard.bool(forKey: "checkAddFood") {
                 for n in 0..<30 {
                     context.insert(FoodEntry(name: "Food \(n % 12)", kcal: 100, eatenAt: .now, estimated: false, macros: Macros(10, 10, 5, 2)))

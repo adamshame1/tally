@@ -23,81 +23,79 @@ struct WeightView: View {
         // Averaged before cutting to the period, so the first days are smoothed too.
         let trend = WeightMath.trend(all).filter { $0.day >= from }
 
-        NavigationStack {
-            List {
-                Section {
-                    let today = all.last { Calendar.current.isDateInToday($0.day) }
-                    Button { edit(.now, today?.kg ?? all.last?.kg) } label: {
-                        LabeledContent {
-                            Text(today.map { "\($0.kg.kgText) kg" } ?? "Add").font(.title2.weight(.semibold)).monospacedDigit()
-                        } label: {
-                            Text("This morning").foregroundStyle(Color.primary)
-                        }
-                    }
-                } footer: {
-                    Text("Weigh yourself after waking and before eating, so the days compare fairly.")
-                }
-
-                Section {
-                    NavigationLink { GoalView() } label: {
-                        LabeledContent("Weight goal", value: profile.value.goalKg.map { "\($0.kgText) kg" } ?? "Set a goal")
+        List {
+            Section {
+                let today = all.last { Calendar.current.isDateInToday($0.day) }
+                Button { edit(.now, today?.kg ?? all.last?.kg) } label: {
+                    LabeledContent {
+                        Text(today.map { "\($0.kg.kgText) kg" } ?? "Add").font(.title2.weight(.semibold)).monospacedDigit()
+                    } label: {
+                        Text("This morning").foregroundStyle(Color.primary)
                     }
                 }
+            } footer: {
+                Text("Weigh yourself after waking and before eating, so the days compare fairly.")
+            }
 
-                Picker("Period", selection: $span) {
-                    Text("30 days").tag(30)
-                    Text("90 days").tag(90)
-                    Text("1 year").tag(365)
+            Section {
+                NavigationLink { GoalView() } label: {
+                    LabeledContent("Weight goal", value: profile.value.goalKg.map { "\($0.kgText) kg" } ?? "Set a goal")
                 }
-                .pickerStyle(.segmented)
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets())
+            }
 
-                Section {
-                    if points.count < 2 {
-                        Text("Your progress appears here after two weigh-ins.").foregroundStyle(.secondary)
-                    } else {
-                        chart(points, trend)
-                    }
-                    if let first = trend.first, let last = trend.last, trend.count > 1 {
-                        LabeledContent("7-day average", value: "\(last.kg.kgText) kg")
-                        LabeledContent("Change in average", value: change(last.kg - first.kg))
-                    }
-                } footer: {
-                    if points.count >= 2 { Text("Dots are single days. The line is the 7-day average, which evens out water and meals.") }
+            Picker("Period", selection: $span) {
+                Text("30 days").tag(30)
+                Text("90 days").tag(90)
+                Text("1 year").tag(365)
+            }
+            .pickerStyle(.segmented)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+
+            Section {
+                if points.count < 2 {
+                    Text("Your progress appears here after two weigh-ins.").foregroundStyle(.secondary)
+                } else {
+                    chart(points, trend)
                 }
+                if let first = trend.first, let last = trend.last, trend.count > 1 {
+                    LabeledContent("7-day average", value: "\(last.kg.kgText) kg")
+                    LabeledContent("Change in average", value: change(last.kg - first.kg))
+                }
+            } footer: {
+                if points.count >= 2 { Text("Dots are single days. The line is the 7-day average, which evens out water and meals.") }
+            }
 
-                if !points.isEmpty {
-                    Section("Weigh-ins") {
-                        ForEach(points.reversed()) { p in
-                            Button { edit(p.day, p.kg) } label: {
-                                LabeledContent {
-                                    Text("\(p.kg.kgText) kg").monospacedDigit()
-                                } label: {
-                                    Text(p.day.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
-                                    if !p.typed { Text("From Apple Health") }
-                                }
+            if !points.isEmpty {
+                Section("Weigh-ins") {
+                    ForEach(points.reversed()) { p in
+                        Button { edit(p.day, p.kg) } label: {
+                            LabeledContent {
+                                Text("\(p.kg.kgText) kg").monospacedDigit()
+                            } label: {
+                                Text(p.day.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
+                                if !p.typed { Text("From Apple Health") }
                             }
-                            .foregroundStyle(.primary)
-                            .swipeActions {
-                                if p.typed {
-                                    Button("Delete", role: .destructive) {
-                                        WeighIn.set(nil, on: p.day, in: context, health: health, profile: profile)
-                                    }
+                        }
+                        .foregroundStyle(.primary)
+                        .swipeActions {
+                            if p.typed {
+                                Button("Delete", role: .destructive) {
+                                    WeighIn.set(nil, on: p.day, in: context, health: health, profile: profile)
                                 }
                             }
                         }
                     }
                 }
             }
-            .navigationTitle("Weight")
-            .toolbar {
-                Button("Add weight", systemImage: "plus") { edit(.now, all.last?.kg) }
-            }
-            .sheet(item: $editing) { WeighInSheet(day: $0.day, start: $0.kg) }
-            .task { await health.loadWeights() }
-            .refreshable { await health.loadWeights() }
         }
+        .navigationTitle("Weight")
+        .toolbar {
+            Button("Add weight", systemImage: "plus") { edit(.now, all.last?.kg) }
+        }
+        .sheet(item: $editing) { WeighInSheet(day: $0.day, start: $0.kg) }
+        .task { await health.loadWeights() }
+        .refreshable { await health.loadWeights() }
     }
 
     private func edit(_ day: Date, _ kg: Double?) { editing = EditDay(day: day, kg: kg) }
