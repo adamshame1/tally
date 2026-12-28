@@ -29,6 +29,10 @@ struct TodayView: View {
         }
         .sheet(isPresented: $adding) { AddFoodView(day: day) }
         .task {
+            // Asked any earlier, iPhone may not show the permission sheet.
+            while UIApplication.shared.applicationState != .active {
+                do { try await Task.sleep(for: .milliseconds(200)) } catch { return }
+            }
             await health.connect()
             profile.fillBlanks(from: await health.bodyDetails())
             await health.load(last: day)
@@ -116,6 +120,14 @@ private struct DayList: View {
                 VStack(alignment: .leading, spacing: 8) {
                     if let message = health.message { Text(message) }
                     if let problem = backups.problem { Text(problem) }
+                }
+            }
+
+            if health.needsAccess {
+                Section {
+                    Button("Allow Apple Health", systemImage: "heart.fill") { Task { await health.runCheck() } }
+                } footer: {
+                    Text("Needed for your steps, workouts and burned calories. Choose Turn On All, then Allow.")
                 }
             }
 

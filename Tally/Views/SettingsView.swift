@@ -77,7 +77,7 @@ struct SettingsView: View {
                     If one is missing:
                     • Hevy: turn on Apple Health sync in Hevy, and allow Active Calories.
                     • Strava: Settings > Manage Apps and Devices > Health, then turn on Send to Health.
-                    • This app: open Health, tap your picture, then Apps > Tally, and turn everything on.
+                    • This app: open Health, tap your picture, then Apps > \(appName), and turn everything on.
                     """)
                 }
 
@@ -90,6 +90,9 @@ struct SettingsView: View {
                         }
                     }
                     .disabled(checking)
+                    if let signed = HealthStore.signedForHealth {
+                        LabeledContent("Health permission", value: signed ? "Included" : "Missing")
+                    }
                     if let check = health.check {
                         found("Steps", check.steps)
                         found("Active energy", check.energy)
@@ -99,7 +102,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Not syncing?")
                 } footer: {
-                    Text("Lists every app whose records Tally can see from the last 30 days. If all three say \"Nothing\", Tally isn't allowed to read them. If only one app is missing, that app isn't saving to Health.")
+                    Text("Lists every app whose records can be read from the last 30 days. If all three say \"Nothing\", Health access is off. If Health permission says \"Missing\", update SideStore and install this app again over itself. If only one app is missing, that app isn't saving to Health.")
                 }
 
                 BackupSection()
@@ -112,6 +115,10 @@ struct SettingsView: View {
             .scrollDismissesKeyboard(.interactively)
             .task { await health.load(last: .now, count: 30) }
         }
+    }
+
+    private var appName: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Tally"
     }
 
     private func found(_ title: String, _ sources: [HealthCheck.Source]) -> some View {

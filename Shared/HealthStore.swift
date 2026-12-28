@@ -32,6 +32,9 @@ final class HealthStore {
     private(set) var lastSeen: [WorkoutOrigin: Date] = [:]
     private(set) var message: String?
     private(set) var check: HealthCheck?
+    /// True until every item on Apple's permission sheet has been answered.
+    private(set) var needsAccess = false
+    private var asking = false
     /// Kept so a later read can't hide why connecting failed.
     private var connectError: String?
 
@@ -41,23 +44,39 @@ final class HealthStore {
     private let mass = HKQuantityType(.bodyMass)
     private let height = HKQuantityType(.height)
 
+    private var readTypes: Set<HKObjectType> {
+        [energy, stepCount, mass, height, HKObjectType.workoutType(),
+         HKCharacteristicType(.dateOfBirth), HKCharacteristicType(.biologicalSex)]
+    }
+
+    /// Whether the app was signed with the Health permission. SideStore can leave it out, and then
+    /// Apple's sheet never appears. nil when there's no profile to look in.
+    static let signedForHealth: Bool? = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision")
+        .flatMap { try? Data(contentsOf: $0) }
+        .map { $0.range(of: Data("com.apple.developer.healthkit".utf8)) != nil }
+
     /// Shows Apple's permission sheet the first time; does nothing after that.
     func connect() async {
         guard HKHealthStore.isHealthDataAvailable() else {
             message = "Apple Health isn't available on this device."
             return
         }
-        let read: Set<HKObjectType> = [
-            energy, stepCount, mass, height, HKObjectType.workoutType(),
-            HKCharacteristicType(.dateOfBirth), HKCharacteristicType(.biologicalSex),
-        ]
+        await updateNeedsAccess()
         do {
-            try await store.requestAuthorization(toShare: [], read: read)
+            try await store.requestAuthorization(toShare: [], read: readTypes)
             connectError = nil
         } catch {
-            connectError = "Couldn't connect to Apple Health: \(error.localizedDescription)"
+            connectError = Self.signedForHealth == false
+                ? "This copy was installed without the Health permission. Update SideStore, then install this app again over itself."
+                : "Couldn't connect to Apple Health: \(error.localizedDescription)"
             message = connectError
         }
+        await updateNeedsAccess()
+    }
+
+    private func updateNeedsAccess() async {
+        let status = try? await store.statusForAuthorizationRequest(toShare: [], read: readTypes)
+        needsAccess = status == .shouldRequest
     }
 
     /// Loads `count` days ending on `last`.
@@ -107,7 +126,24 @@ final class HealthStore {
 
     /// Asks for permission again if anything is new, then counts what Health lets Tally see.
     func runCheck() async {
-        await connect()
+        if !asking {
+            asking = true
+            check = nil
+            Task {
+                await connect()
+                asking = false
+                await count()
+                await load(last: .now, count: 30)
+            }
+        }
+        // Apple's request can get stuck and never answer, so say so instead of waiting forever.
+        for _ in 0..<40 where asking { try? await Task.sleep(for: .milliseconds(500)) }
+        if asking {
+            check = HealthCheck(error: "Apple Health hasn't answered yet. If you don't see its permission sheet, restart your iPhone and try again.")
+        }
+    }
+
+    private func count() async {
         var found = HealthCheck()
         guard HKHealthStore.isHealthDataAvailable(),
               let from = Calendar.current.date(byAdding: .day, value: -30, to: .now) else { return }
