@@ -87,7 +87,7 @@ struct TrailMedium: View {
 
         return ZStack(alignment: .topLeading) {
             Capsule().fill(.quaternary).frame(height: bar).offset(y: ground)
-            Capsule().fill(Theme.steps).frame(width: x(walk.share), height: bar).offset(y: ground)
+            Capsule().fill(Theme.steps).frame(width: walk.share < 1 ? x(walk.share) : size.width, height: bar).offset(y: ground)
             CompanionView(home: walk.home, mood: walk.mood)
                 .frame(width: snail, height: snail)
                 .offset(x: x(walk.share) - nose, y: ground - snail * 0.875)

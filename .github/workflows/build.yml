@@ -69,9 +69,9 @@ jobs:
       - name: Build and pack for SideStore
         run: |
           set -o pipefail
-          # "Tally 2" so it can't be mixed up with the copy installed from Xcode.
+          # Its own name, so it can't be mixed up with a copy installed from Xcode.
           xcodebuild -project Tally.xcodeproj -scheme Tally -configuration Release -derivedDataPath out \
-            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO "INFOPLIST_KEY_CFBundleDisplayName=Tally 2" build \
+            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO "INFOPLIST_KEY_CFBundleDisplayName=Adam" build \
             | xcbeautify --renderer github-actions
           Checks/package.sh out/Build/Products/Release-iphoneos/Tally.app "$PWD/Tally.ipa"
       - uses: actions/upload-artifact@v4
