@@ -29,7 +29,7 @@ struct TrainingView: View {
                 case .cardio: CardioSections(sessions: health.sessions.filter { $0.kind != .workouts || $0.km != nil })
                 case .weights:
                     LiftSections(lifts: store.lifts, missing: LiftMath.missing(health.sessions, from: store.lifts)) { importing = true }
-                case .summary: SummarySections(lifts: store.lifts, sessions: health.sessions)
+                case .summary: SummarySections(lifts: store.lifts, sessions: health.sessions) { importing = true }
                 }
             }
             .navigationTitle("Training")
@@ -148,10 +148,7 @@ private struct LiftSections: View {
             }
             Button("Import from Hevy", systemImage: "square.and.arrow.down", action: startImport)
         } footer: {
-            Text("""
-            In Hevy: Profile > Settings > Export & Import Data > Export Data > Export Workouts, and save the file to Files. \
-            Then choose it here. The file has every workout, and importing again only adds what's new.
-            """)
+            Text(HevyFile.steps)
         }
 
         if !lifts.isEmpty {

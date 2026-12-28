@@ -4,33 +4,69 @@ import SwiftUI
 struct SummarySections: View {
     let lifts: [Lift]
     let sessions: [TrainingSession]
+    let startImport: () -> Void
     @AppStorage("summaryDays") private var days = 30
 
     var body: some View {
         let (now, before) = MuscleMath.periods(days: days, now: .now)
         let current = MuscleMath.totals(lifts, sessions, in: now), previous = MuscleMath.totals(lifts, sessions, in: before)
+        let outings = sessions.contains { $0.kind != .workouts }
 
-        Section {
-            Picker("Period", selection: $days) {
-                Text("Last 7 days").tag(7)
-                Text("Last 30 days").tag(30)
-                Text("Last 90 days").tag(90)
+        if !lifts.isEmpty || outings {
+            Section {
+                Picker("Period", selection: $days) {
+                    Text("Last 7 days").tag(7)
+                    Text("Last 30 days").tag(30)
+                    Text("Last 90 days").tag(90)
+                }
+            } footer: {
+                Text("Arrows compare with the \(days) days before.")
             }
-            LazyVGrid(columns: [GridItem(.flexible(), alignment: .topLeading), GridItem(.flexible(), alignment: .topLeading)], spacing: 18) {
-                tile("Weight workouts", "\(current.workouts)", Double(current.workouts - previous.workouts)) { $0.kcalText }
-                tile("Time lifting", TrainingMath.timeText(current.seconds), current.seconds - previous.seconds, TrainingMath.timeText)
-                tile("Volume", "\(current.volume.kcalText) kg", current.volume - previous.volume) { "\($0.kcalText) kg" }
-                tile("Sets", "\(current.sets)", Double(current.sets - previous.sets)) { $0.kcalText }
-                tile("Runs & walks", "\(current.outings)", Double(current.outings - previous.outings)) { $0.kcalText }
-                tile("Distance", "\(current.km.kmText) km", current.km - previous.km) { "\($0.kmText) km" }
+        }
+
+        if !lifts.isEmpty {
+            Section("Weights") {
+                if current.workouts == 0 {
+                    Text("No weight training in the last \(days) days.").foregroundStyle(.secondary)
+                } else {
+                    grid {
+                        tile("Workouts", "\(current.workouts)", Double(current.workouts - previous.workouts)) { $0.kcalText }
+                        tile("Time", Self.hours(current.seconds), current.seconds - previous.seconds, Self.hours)
+                        tile("Volume", "\(current.volume.kcalText) kg", current.volume - previous.volume) { "\($0.kcalText) kg" }
+                        tile("Sets", "\(current.sets)", Double(current.sets - previous.sets)) { $0.kcalText }
+                    }
+                }
             }
-            .padding(.vertical, 8)
-        } footer: {
-            Text("Arrows compare with the \(days) days before.")
+        }
+
+        if outings {
+            Section("Runs & walks") {
+                if current.outings == 0 {
+                    Text("No runs or walks in the last \(days) days.").foregroundStyle(.secondary)
+                } else {
+                    grid {
+                        tile("Activities", "\(current.outings)", Double(current.outings - previous.outings)) { $0.kcalText }
+                        tile("Distance", "\(current.km.kmText) km", current.km - previous.km) { "\($0.kmText) km" }
+                    }
+                }
+            }
         }
 
         if lifts.isEmpty {
-            Section { Text("Import your workouts under Weights to see which muscles you trained.").foregroundStyle(.secondary) }
+            Section {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("See which muscles you train").font(.headline)
+                    Text("Import your Hevy workouts to get your totals, a muscle chart and the body map.").foregroundStyle(.secondary)
+                }
+                Button("Import from Hevy", systemImage: "square.and.arrow.down", action: startImport)
+            } footer: {
+                Text(HevyFile.steps)
+            }
+            if !outings {
+                Section {
+                    Text("Your runs and walks are added up here once Strava saves them to Apple Health.").foregroundStyle(.secondary)
+                }
+            }
         } else {
             Section("Muscle distribution") {
                 let a = MuscleMath.areas(MuscleMath.sets(in: lifts.filter { now.contains($0.start) }))
@@ -45,12 +81,23 @@ struct SummarySections: View {
         }
     }
 
+    private func grid(@ViewBuilder _ tiles: () -> some View) -> some View {
+        LazyVGrid(columns: [GridItem(.flexible(), alignment: .topLeading), GridItem(.flexible(), alignment: .topLeading)], spacing: 18, content: tiles)
+            .padding(.vertical, 8)
+    }
+
+    /// "13h 3m" or "45m"
+    private static func hours(_ seconds: Double) -> String {
+        let minutes = Int((seconds / 60).rounded())
+        return minutes >= 60 ? "\(minutes / 60)h \(minutes % 60)m" : "\(minutes)m"
+    }
+
     private func tile(_ title: String, _ value: String, _ change: Double, _ text: (Double) -> String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title).font(.subheadline).foregroundStyle(.secondary)
             Text(value).font(.title3.weight(.semibold)).monospacedDigit().minimumScaleFactor(0.7).lineLimit(1)
             if abs(change) < 0.005 {
-                Text("Same").font(.subheadline).foregroundStyle(.secondary)
+                Text("Same as before").font(.subheadline).foregroundStyle(.secondary)
             } else {
                 Label(text(abs(change)), systemImage: change > 0 ? "arrow.up" : "arrow.down")
                     .labelStyle(Tight())

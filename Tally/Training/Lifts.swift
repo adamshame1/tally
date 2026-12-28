@@ -87,6 +87,11 @@ enum LiftMath {
 
 /// Reads the file from Hevy's Export Workouts.
 enum HevyFile {
+    static let steps = """
+        In Hevy: Profile > Settings > Export & Import Data > Export Data > Export Workouts, and save the file to Files. \
+        Then choose it here. The file has every workout, and importing again only adds what's new.
+        """
+
     enum Problem: LocalizedError {
         case notHevy, unreadableDates
         var errorDescription: String? {

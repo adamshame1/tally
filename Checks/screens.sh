@@ -47,6 +47,7 @@ open cardio -checkScreen training -trainingPart "Runs & walks"
 open weights -checkScreen training -trainingPart Weights
 open summary -checkScreen training -trainingPart Summary
 open empty -checkScreen empty -trainingPart Weights
+open emptysummary -checkScreen empty -trainingPart Summary
 for screen in body session lift exercise weight; do open $screen -checkScreen $screen; done
 if [ -n "$failed" ]; then
   find ~/Library/Logs/DiagnosticReports -name 'Tally*' -exec head -c 6000 {} \; || true
