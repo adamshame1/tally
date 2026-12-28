@@ -38,7 +38,5 @@ jobs:
           swiftc -swift-version 5 -parse-as-library -o draw Checks/widget.swift TallyWidget/TrailViews.swift \
             Shared/Companion.swift Shared/CompanionView.swift Shared/SnailArt.swift
           ./draw widget.png
-      - uses: actions/upload-artifact@v4
-        with:
-          name: widget
-          path: widget.png
+          # In the log as text, to look at without downloading anything.
+          base64 -b 160 -i widget.png | sed 's/^/PNG:/'
