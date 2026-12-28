@@ -7,7 +7,7 @@ enum Home: Int, CaseIterable, Identifiable {
     var id: Int { rawValue }
 
     /// The share of the daily goal each home needs. Change these to make upgrades come sooner or later.
-    private var share: Double {
+    var share: Double {
         switch self {
         case .shell: return 0
         case .tent: return 0.2

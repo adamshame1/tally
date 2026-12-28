@@ -32,7 +32,8 @@ log back after a reinstall, use Import backup and pick the latest file.
 ## Add the widget
 
 Open Tally once, then touch and hold the Home Screen > Edit > Add Widget > Tally. There are small and medium sizes,
-plus two for the Lock Screen. iOS decides when widgets refresh; Tally asks for every 30 minutes and whenever you leave the app.
+plus two for the Lock Screen.
+There is also a walking widget: swipe across in Tally's widget list to Snail trail, where Pip crawls towards the castle. iOS decides when widgets refresh; Tally asks for every 30 minutes and whenever you leave the app.
 
 ## The companion
 

@@ -24,6 +24,9 @@ enum SnailArt {
             + extras(mood)
     }
 
+    /// A home without the snail.
+    static func pieces(homeOnly home: Home) -> [ArtPiece] { house(home) }
+
     // MARK: Snail
 
     private static let skin: UInt32 = 0xE9A66B, skinDark: UInt32 = 0xC47C42, ink: UInt32 = 0x3A2A25

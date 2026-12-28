@@ -28,3 +28,17 @@ jobs:
           set -o pipefail
           xcodebuild -project Tally.xcodeproj -scheme Tally -configuration Release \
             -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build | xcbeautify --renderer github-actions
+  picture:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Draw the walking widget
+        run: |
+          swiftc -swift-version 5 -parse-as-library -o draw Checks/widget.swift TallyWidget/TrailViews.swift \
+            Shared/Companion.swift Shared/CompanionView.swift Shared/SnailArt.swift
+          ./draw widget.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: widget
+          path: widget.png

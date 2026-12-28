@@ -10,6 +10,8 @@ struct DaySnapshot: Codable, Equatable {
     var profile = Profile()
     /// Calories to eat per day, when a goal weight is set.
     var target: Double?
+    /// The companion's name. Nil in data saved by earlier versions.
+    var companionName: String?
 
     /// The same settings with the day's numbers cleared if `date` is on a later day.
     func rolled(to date: Date, calendar: Calendar = .current) -> DaySnapshot {

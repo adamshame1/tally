@@ -71,6 +71,7 @@ private struct RootView: View {
         .onOpenURL { url in
             // The widget's + button. TodayView opens the form.
             if url.host() == "add" { page = .day }
+            if url.host() == "walk" { page = .walk }
         }
         .task { await backups.run(context: context, profile: profile.value) }
         .onChange(of: phase) { _, new in
@@ -97,7 +98,8 @@ private struct RootView: View {
             steps: health.steps[today] ?? 0,
             stepGoal: saved.object(forKey: Prefs.stepGoal) as? Int ?? Prefs.defaultStepGoal,
             profile: profile.value,
-            target: target
+            target: target,
+            companionName: saved.string(forKey: Prefs.companionName)
         ))
         WidgetCenter.shared.reloadAllTimelines()
     }

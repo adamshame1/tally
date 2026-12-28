@@ -2,6 +2,13 @@ import SwiftUI
 import WidgetKit
 
 @main
+struct TallyWidgets: WidgetBundle {
+    var body: some Widget {
+        TallyWidget()
+        TrailWidget()
+    }
+}
+
 struct TallyWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "TallyWidget", provider: Provider()) { entry in
