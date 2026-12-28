@@ -47,7 +47,7 @@ Weight > Weight goal takes a goal weight and a weekly pace, and works out what t
 
 ## Protein, carbs, fat and sugar
 
-Built-in, packaged and guessed foods fill these in; you can change them on any food. Foods logged before this version
+Add food > Manual lets you type everything yourself. Built-in, packaged and guessed foods fill these in; you can change them on any food. Foods logged before this version
 have none until you add them. Where the built-in figures come from is noted in `Tally/Food/FoodTable.swift`.
 
 ## Log food with Claude

@@ -16,19 +16,24 @@ private struct Draft: Identifiable {
         guard let kcalEach, let quantity, quantity > 0 else { return nil }
         return kcalEach * quantity
     }
+
+    var isReady: Bool { total != nil && !name.trimmingCharacters(in: .whitespaces).isEmpty }
+    var isBlank: Bool { name.isEmpty && kcalEach == nil && macrosEach.isEmpty }
 }
 
 struct AddFoodView: View {
     private enum Mode: String, CaseIterable, Identifiable {
-        case describe = "Describe", search = "Search", manual = "Enter"
+        case manual = "Manual", describe = "Describe", search = "Search"
         var id: String { rawValue }
     }
 
     let day: Date
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
-    @State private var mode = Mode.describe
+    /// Opens on the way of adding used last time.
+    @AppStorage("addFoodMode") private var mode = Mode.manual
     @State private var drafts: [Draft] = []
+    @State private var typed = Draft(name: "")
     @State private var eatenAt: Date
     @State private var photos: [PreparedPhoto] = []
     @State private var loadingPhotos = false
@@ -40,8 +45,11 @@ struct AddFoodView: View {
             ? .now : calendar.date(bySettingHour: 12, minute: 0, second: 0, of: day) ?? day)
     }
 
+    /// Everything Save will log.
+    private var pending: [Draft] { typed.isBlank ? drafts : drafts + [typed] }
+
     private var ready: Bool {
-        !loadingPhotos && !drafts.isEmpty && drafts.allSatisfy { $0.total != nil && !$0.name.isEmpty }
+        !loadingPhotos && !pending.isEmpty && pending.allSatisfy(\.isReady)
     }
 
     var body: some View {
@@ -59,7 +67,9 @@ struct AddFoodView: View {
                 switch mode {
                 case .describe: DescribeSection { drafts += $0 }
                 case .search: SearchSection { drafts.append($0) }
-                case .manual: ManualSection { drafts.append($0) }
+                case .manual:
+                    ManualSection(draft: $typed, addAnother: listTyped)
+                    if drafts.isEmpty { Section { timePicker } }
                 }
 
                 Section {
@@ -68,11 +78,12 @@ struct AddFoodView: View {
                 } header: {
                     Text("Photos")
                 } footer: {
-                    Text(drafts.isEmpty && !photos.isEmpty
+                    Text(pending.isEmpty && !photos.isEmpty
                          ? "Add at least one food above to save these photos."
                          : "Saved with this meal, on this phone only.")
                 }
             }
+            .onChange(of: mode) { listTyped() }
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Add food")
             .navigationBarTitleDisplayMode(.inline)
@@ -83,19 +94,30 @@ struct AddFoodView: View {
         }
     }
 
+    /// Moves what was typed into the list, so changing tabs doesn't lose it.
+    private func listTyped() {
+        guard !typed.isBlank else { return }
+        drafts.append(typed)
+        typed = Draft(name: "")
+    }
+
+    private var timePicker: some View {
+        DatePicker("Time", selection: $eatenAt, in: ...max(Date.now, eatenAt))
+    }
+
     private var review: some View {
         Section {
             ForEach($drafts) { $draft in DraftRow(draft: $draft) }
                 .onDelete { drafts.remove(atOffsets: $0) }
-            DatePicker("Time", selection: $eatenAt, in: ...max(Date.now, eatenAt))
+            timePicker
             LabeledContent("Total") {
-                Text("\(drafts.reduce(0) { $0 + ($1.total ?? 0) }.kcalText) kcal").bold().monospacedDigit()
+                Text("\(pending.reduce(0) { $0 + ($1.total ?? 0) }.kcalText) kcal").bold().monospacedDigit()
             }
         } header: {
             Text("Check before saving")
         } footer: {
-            if drafts.contains(where: { $0.kcalEach == nil }) {
-                Text("Fill in the missing calories, or swipe left to remove that food.")
+            if drafts.contains(where: { !$0.isReady }) {
+                Text("Fill in the missing name or calories, or swipe left to remove that food.")
             }
         }
     }
@@ -124,7 +146,7 @@ struct AddFoodView: View {
     private func save() {
         let saved = photos.map { MealPhoto(image: $0.image, thumbnail: $0.thumbnail) }
         for photo in saved { context.insert(photo) }
-        for d in drafts {
+        for d in pending {
             guard let total = d.total, let quantity = d.quantity else { continue }
             let count = quantity == 1 ? "" : " × \(quantity.formatted(.number.precision(.fractionLength(0...2))))"
             let food = FoodEntry(name: d.name + count, kcal: total, eatenAt: eatenAt, estimated: d.estimated,
@@ -337,26 +359,26 @@ private struct SearchSection: View {
     }
 }
 
+/// Type everything yourself. Save in the toolbar includes what's typed here.
 private struct ManualSection: View {
-    let add: (Draft) -> Void
-    @State private var name = ""
-    @State private var kcal: Double?
-    @State private var macros = Macros()
+    @Binding var draft: Draft
+    let addAnother: () -> Void
 
     var body: some View {
         Section {
-            TextField("Food", text: $name)
-            NumberField(title: "Calories", value: $kcal)
-            MacroFields(macros: $macros)
-            Button("Add to list") {
-                add(Draft(name: name, kcalEach: kcal, macrosEach: macros))
-                name = ""
-                kcal = nil
-                macros = Macros()
+            TextField("Food", text: $draft.name)
+            LabeledContent("Calories") {
+                HStack {
+                    NumberField(title: "–", value: $draft.kcalEach)
+                        .multilineTextAlignment(.trailing)
+                        .accessibilityLabel("Calories")
+                    Text("kcal").foregroundStyle(.secondary)
+                }
             }
-            .disabled(name.isEmpty || kcal == nil)
+            MacroFields(macros: $draft.macrosEach)
+            Button("Add another food", action: addAnother).disabled(!draft.isReady)
         } footer: {
-            Text("Protein, carbs, fat and sugar are optional.")
+            Text("Enter totals for the amount you ate. Only the name and calories are needed.")
         }
     }
 }
