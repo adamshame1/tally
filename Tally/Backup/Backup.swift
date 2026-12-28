@@ -9,6 +9,8 @@ struct Backup: Codable, Equatable {
         var estimated: Bool
         /// Positions in `photos`. Foods saved together point at the same ones.
         var photos: [Int]
+        /// Missing in backups made before nutrients were added.
+        var macros: Macros?
 
         var key: FoodKey { FoodKey(name: name, kcal: kcal, eatenAt: eatenAt) }
     }

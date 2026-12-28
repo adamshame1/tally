@@ -7,6 +7,7 @@ private struct Draft: Identifiable {
     var name: String
     /// Calories for one of whatever `quantity` counts.
     var kcalEach: Double?
+    var macrosEach = Macros()
     var quantity: Double? = 1
     var note = ""
     var estimated = false
@@ -126,7 +127,8 @@ struct AddFoodView: View {
         for d in drafts {
             guard let total = d.total, let quantity = d.quantity else { continue }
             let count = quantity == 1 ? "" : " × \(quantity.formatted(.number.precision(.fractionLength(0...2))))"
-            let food = FoodEntry(name: d.name + count, kcal: total, eatenAt: eatenAt, estimated: d.estimated)
+            let food = FoodEntry(name: d.name + count, kcal: total, eatenAt: eatenAt, estimated: d.estimated,
+                                 macros: d.macrosEach * quantity)
             context.insert(food)
             food.photos = saved
         }
@@ -154,6 +156,31 @@ private struct DraftRow: View {
                 Text(draft.total?.kcalText ?? "–").monospacedDigit()
             }
             .textFieldStyle(.roundedBorder)
+            DisclosureGroup {
+                MacroFields(macros: $draft.macrosEach)
+            } label: {
+                Text(draft.macrosEach.isEmpty ? "Add protein, carbs, fat and sugar" : (draft.macrosEach * (draft.quantity ?? 1)).text)
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+/// One box per nutrient, in grams.
+struct MacroFields: View {
+    @Binding var macros: Macros
+
+    var body: some View {
+        ForEach(Macros.fields, id: \.label) { field in
+            LabeledContent(field.label) {
+                HStack {
+                    NumberField(title: "–", value: Binding(
+                        get: { macros[keyPath: field.path] }, set: { macros[keyPath: field.path] = $0 }))
+                        .multilineTextAlignment(.trailing)
+                        .accessibilityLabel(field.label)
+                    Text("g").foregroundStyle(.secondary)
+                }
+            }
         }
     }
 }
@@ -162,6 +189,7 @@ private struct DescribeSection: View {
     let add: ([Draft]) -> Void
     @State private var text = ""
     @State private var working = false
+    @State private var pasteFailed = false
 
     var body: some View {
         Section {
@@ -173,6 +201,26 @@ private struct DescribeSection: View {
                  ? "Known foods use the built-in list. Your iPhone estimates the rest."
                  : "Known foods use the built-in list. You fill in the calories for anything else.")
         }
+
+        Section {
+            LabeledContent("Claude's answer") {
+                PasteButton(payloadType: String.self) { copied in
+                    DispatchQueue.main.async { paste(copied.joined(separator: "\n")) }
+                }
+            }
+        } footer: {
+            Text(pasteFailed
+                 ? "No TALLY line found in what you copied. Give Claude the instructions from Settings > Claude, then copy its whole answer."
+                 : "Copy Claude's answer, then paste it here to fill in the calories and nutrients.")
+        }
+    }
+
+    private func paste(_ answer: String) {
+        let foods = ClaudeText.foods(in: answer)
+        pasteFailed = foods.isEmpty
+        add(foods.map {
+            Draft(name: $0.name, kcalEach: $0.kcal, macrosEach: $0.macros, note: "Estimated by Claude", estimated: true)
+        })
     }
 
     private func estimate() async {
@@ -181,11 +229,12 @@ private struct DescribeSection: View {
         var found: [Draft] = []
         for food in MealParser.parse(text, using: FoodTable.all) {
             if let match = food.match {
-                found.append(Draft(name: match.name, kcalEach: match.kcal, quantity: food.quantity,
+                found.append(Draft(name: match.name, kcalEach: match.kcal, macrosEach: match.macros, quantity: food.quantity,
                                    note: "Typical, per \(match.portion)", estimated: true))
             } else {
-                let guess = await OnDeviceEstimator.kcal(for: food.name)
-                found.append(Draft(name: food.name.capitalized, kcalEach: guess, quantity: food.quantity,
+                let guess = await OnDeviceEstimator.estimate(food.name)
+                found.append(Draft(name: food.name.capitalized, kcalEach: guess?.kcal, macrosEach: guess?.macros ?? Macros(),
+                                   quantity: food.quantity,
                                    note: guess == nil ? "Not in the built-in list" : "Guessed by your iPhone, so check it",
                                    estimated: guess != nil))
             }
@@ -225,7 +274,7 @@ private struct SearchSection: View {
         if !past.isEmpty {
             Section("Logged before") {
                 ForEach(past) { e in
-                    row(e.name, "", e.kcal) { Draft(name: e.name, kcalEach: e.kcal, estimated: e.estimated) }
+                    row(e.name, "", e.kcal) { Draft(name: e.name, kcalEach: e.kcal, macrosEach: macros(for: e), estimated: e.estimated) }
                 }
             }
         }
@@ -235,7 +284,7 @@ private struct SearchSection: View {
             Section("Built-in list") {
                 ForEach(known) { f in
                     row(f.name, f.portion, f.kcal) {
-                        Draft(name: f.name, kcalEach: f.kcal, note: "Typical, per \(f.portion)", estimated: true)
+                        Draft(name: f.name, kcalEach: f.kcal, macrosEach: f.macros, note: "Typical, per \(f.portion)", estimated: true)
                     }
                 }
             }
@@ -247,11 +296,18 @@ private struct SearchSection: View {
                     let grams = f.servingGrams ?? 100
                     let portion = "\(grams.kcalText) g"
                     row(f.name, f.brand.isEmpty ? portion : "\(f.brand), \(portion)", f.kcalPer100g * grams / 100) {
-                        Draft(name: f.name, kcalEach: f.kcalPer100g * grams / 100, note: "Per \(portion), Open Food Facts")
+                        Draft(name: f.name, kcalEach: f.kcalPer100g * grams / 100, macrosEach: f.macrosPer100g * (grams / 100),
+                              note: "Per \(portion), Open Food Facts")
                     }
                 }
             }
         }
+    }
+
+    /// Foods logged before nutrients existed borrow them from the built-in list.
+    private func macros(for food: FoodEntry) -> Macros {
+        guard food.macros.isEmpty else { return food.macros }
+        return FoodTable.all.first { $0.name == food.name && $0.kcal == food.kcal }?.macros ?? Macros()
     }
 
     private func row(_ name: String, _ note: String, _ kcal: Double, draft: @escaping () -> Draft) -> some View {
@@ -285,17 +341,22 @@ private struct ManualSection: View {
     let add: (Draft) -> Void
     @State private var name = ""
     @State private var kcal: Double?
+    @State private var macros = Macros()
 
     var body: some View {
         Section {
             TextField("Food", text: $name)
             NumberField(title: "Calories", value: $kcal)
+            MacroFields(macros: $macros)
             Button("Add to list") {
-                add(Draft(name: name, kcalEach: kcal))
+                add(Draft(name: name, kcalEach: kcal, macrosEach: macros))
                 name = ""
                 kcal = nil
+                macros = Macros()
             }
             .disabled(name.isEmpty || kcal == nil)
+        } footer: {
+            Text("Protein, carbs, fat and sugar are optional.")
         }
     }
 }

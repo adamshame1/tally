@@ -4,6 +4,7 @@ struct FoodRef: Identifiable, Hashable {
     let name: String
     let kcal: Double
     let portion: String
+    let macros: Macros
     /// Weight of one portion, for foods people weigh.
     var grams: Double? = nil
     var aliases: [String] = []

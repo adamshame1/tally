@@ -7,14 +7,20 @@ final class FoodEntry {
     var kcal: Double
     var eatenAt: Date
     var estimated: Bool
+    // Grams. Optional, so foods logged before these existed still load.
+    var protein: Double?
+    var carbs: Double?
+    var fat: Double?
+    var sugar: Double?
     /// Foods saved together share the same photos.
     @Relationship(inverse: \MealPhoto.foods) var photos: [MealPhoto] = []
 
-    init(name: String, kcal: Double, eatenAt: Date, estimated: Bool) {
+    init(name: String, kcal: Double, eatenAt: Date, estimated: Bool, macros: Macros = Macros()) {
         self.name = name
         self.kcal = kcal
         self.eatenAt = eatenAt
         self.estimated = estimated
+        self.macros = macros
     }
 }
 
@@ -33,6 +39,16 @@ final class MealPhoto {
 }
 
 extension FoodEntry {
+    var macros: Macros {
+        get { Macros(protein, carbs, fat, sugar) }
+        set {
+            protein = newValue.protein
+            carbs = newValue.carbs
+            fat = newValue.fat
+            sugar = newValue.sugar
+        }
+    }
+
     var sortedPhotos: [MealPhoto] { photos.sorted { $0.addedAt < $1.addedAt } }
 
     /// Takes a photo off this food, and deletes it when no other food uses it.

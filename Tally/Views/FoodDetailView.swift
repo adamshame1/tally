@@ -28,6 +28,14 @@ struct FoodDetailView: View {
                 DatePicker("Time", selection: $food.eatenAt, in: times, displayedComponents: .hourAndMinute)
             }
 
+            Section {
+                MacroFields(macros: Binding(get: { food.macros }, set: { if $0 != food.macros { food.macros = $0 } }))
+            } header: {
+                Text("Nutrition")
+            } footer: {
+                if food.estimated, !food.macros.isEmpty { Text("Estimates. Change any that you know better.") }
+            }
+
             Section("Photos") {
                 ForEach(food.sortedPhotos) { photo in
                     if let image = UIImage(data: photo.image) {

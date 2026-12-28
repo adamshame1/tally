@@ -16,7 +16,8 @@ enum BackupStore {
         backup.photos = photos.map { Backup.Photo(image: $0.image, thumbnail: $0.thumbnail, addedAt: $0.addedAt) }
         backup.foods = foods.map { food in
             Backup.Food(name: food.name, kcal: food.kcal, eatenAt: food.eatenAt, estimated: food.estimated,
-                        photos: food.sortedPhotos.compactMap { positions[$0.persistentModelID] })
+                        photos: food.sortedPhotos.compactMap { positions[$0.persistentModelID] },
+                        macros: food.macros.isEmpty ? nil : food.macros)
         }
         backup.weights = weights.map { Backup.Weight(day: $0.day, kg: $0.kg) }
         backup.profile = profile
@@ -41,7 +42,8 @@ enum BackupStore {
         })
         var photos: [Int: MealPhoto] = [:]
         for old in missing {
-            let food = FoodEntry(name: old.name, kcal: old.kcal, eatenAt: old.eatenAt, estimated: old.estimated)
+            let food = FoodEntry(name: old.name, kcal: old.kcal, eatenAt: old.eatenAt, estimated: old.estimated,
+                                 macros: old.macros ?? Macros())
             context.insert(food)
             var own: [MealPhoto] = []
             for position in old.photos {

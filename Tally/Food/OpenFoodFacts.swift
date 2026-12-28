@@ -6,6 +6,7 @@ struct PackagedFood: Identifiable, Hashable {
     let brand: String
     let kcalPer100g: Double
     let servingGrams: Double?
+    let macrosPer100g: Macros
 }
 
 /// Keyword search of packaged products. Free and keyless; limited to 10 searches a
@@ -36,7 +37,10 @@ enum OpenFoodFacts {
                   let kcal = number(nutriments["energy-kcal_100g"]) else { return nil }
             let brand = (hit["brands"] as? [String])?.first.map(cleanBrand) ?? ""
             let serving = number(hit["serving_quantity"]).flatMap { $0 > 0 ? $0 : nil }
-            return PackagedFood(id: code, name: name, brand: brand, kcalPer100g: kcal, servingGrams: serving)
+            let macros = Macros(number(nutriments["proteins_100g"]), number(nutriments["carbohydrates_100g"]),
+                                number(nutriments["fat_100g"]), number(nutriments["sugars_100g"]))
+            return PackagedFood(id: code, name: name, brand: brand, kcalPer100g: kcal, servingGrams: serving,
+                                macrosPer100g: macros)
         }
     }
 

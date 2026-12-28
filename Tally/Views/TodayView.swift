@@ -119,6 +119,19 @@ private struct DayList: View {
                 }
             }
 
+            if !foods.isEmpty {
+                Section {
+                    MacroTotals(macros: Macros.total(foods.map(\.macros)))
+                } header: {
+                    Text("Nutrition")
+                } footer: {
+                    let missing = foods.filter { !$0.macros.isComplete }.count
+                    if missing > 0 {
+                        Text("\(missing) of \(foods.count) foods \(missing == 1 ? "has" : "have") nutrients missing, so the real totals are higher. Tap a food to fill them in.")
+                    }
+                }
+            }
+
             Section {
                 Button(action: openWalk) { StepsRow(steps: steps, goal: stepGoal, home: Home.reached(with: steps, goal: stepGoal), name: companionName) }
                 Button { weighing = true } label: {
@@ -222,8 +235,39 @@ private struct FoodRow: View {
                 Text(food.name)
                 Text(food.eatenAt.formatted(date: .omitted, time: .shortened)
                      + (food.estimated ? ", estimate" : ""))
+                if !food.macros.isEmpty { Text(food.macros.text).font(.caption).foregroundStyle(.secondary) }
             }
         }
+    }
+}
+
+private struct MacroTotals: View {
+    let macros: Macros
+
+    var body: some View {
+        // Side by side, or stacked when the text is large.
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline) {
+                ForEach(Macros.fields, id: \.label) { field in
+                    VStack(spacing: 2) {
+                        amount(field.path).font(.title3.weight(.semibold))
+                        Text(field.label).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    .fixedSize()
+                    .frame(maxWidth: .infinity)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            VStack {
+                ForEach(Macros.fields, id: \.label) { field in
+                    LabeledContent(field.label) { amount(field.path) }
+                }
+            }
+        }
+    }
+
+    private func amount(_ path: WritableKeyPath<Macros, Double?>) -> some View {
+        Text(macros[keyPath: path].map { "\($0.kcalText) g" } ?? "–").monospacedDigit()
     }
 }
 

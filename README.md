@@ -45,6 +45,19 @@ Weight > Weight goal takes a goal weight and a weekly pace, and works out what t
 (resting + the last 14 days' average activity) minus the pace, at 7,700 kcal per kg. It never goes under 1,500 kcal for men or
 1,200 for women, faster than 1% of your weight a week, or to a goal below BMI 18.5. The rules are in `Shared/WeightPlan.swift`.
 
+## Protein, carbs, fat and sugar
+
+Built-in, packaged and guessed foods fill these in; you can change them on any food. Foods logged before this version
+have none until you add them. Where the built-in figures come from is noted in `Tally/Food/FoodTable.swift`.
+
+## Log food with Claude
+
+Settings > Claude > Copy instructions for Claude, then either:
+
+- **Automatic:** in the Shortcuts app, make a shortcut with Ask for Input, then Ask Claude (the instructions plus the
+  input), then Log Food from Claude (Claude's answer). It saves straight to today, and works from Siri or a Home Screen icon.
+- **From a normal chat:** paste the instructions into Claude's settings once. Copy an answer, then use Paste in Add food.
+
 ## Connect Hevy and Strava (no paid plan needed)
 
 - **Hevy:** turn on Apple Health sync and allow Active Calories. Only new workouts sync.

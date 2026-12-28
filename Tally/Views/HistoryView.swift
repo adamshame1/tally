@@ -7,6 +7,8 @@ struct HistoryView: View {
         let day: Date
         let eaten: Double
         let burned: Double
+        /// Only from days where every food has its nutrients, so a gap doesn't lower the average.
+        let macros: Macros
         var id: Date { day }
     }
 
@@ -17,14 +19,15 @@ struct HistoryView: View {
 
     private var totals: [DayTotal] {
         let calendar = Calendar.current
-        let eaten = Dictionary(grouping: foods) { calendar.startOfDay(for: $0.eatenAt) }
-            .mapValues { $0.reduce(0) { $0 + $1.kcal } }
+        let logged = Dictionary(grouping: foods) { calendar.startOfDay(for: $0.eatenAt) }
         return (0..<span).reversed().compactMap { back in
             guard let date = calendar.date(byAdding: .day, value: -back, to: .now),
                   let interval = calendar.dateInterval(of: .day, for: date) else { return nil }
             let resting = profile.value.resting(on: interval, now: .now) ?? 0
-            return DayTotal(day: interval.start, eaten: eaten[interval.start] ?? 0,
-                            burned: resting + (health.days[interval.start]?.active ?? 0))
+            let foods = logged[interval.start] ?? []
+            return DayTotal(day: interval.start, eaten: foods.reduce(0) { $0 + $1.kcal },
+                            burned: resting + (health.days[interval.start]?.active ?? 0),
+                            macros: foods.allSatisfy(\.macros.isComplete) ? Macros.total(foods.map(\.macros)) : Macros())
         }
     }
 
@@ -50,6 +53,10 @@ struct HistoryView: View {
                     } else {
                         LabeledContent("Eaten", value: "\(average(full.map(\.eaten))) kcal")
                         LabeledContent("Burned", value: "\(average(full.map(\.burned))) kcal")
+                        ForEach(Macros.fields, id: \.label) { field in
+                            let known = full.compactMap { $0.macros[keyPath: field.path] }
+                            if !known.isEmpty { LabeledContent(field.label, value: "\(average(known)) g") }
+                        }
                     }
                 } header: {
                     Text("Daily average")

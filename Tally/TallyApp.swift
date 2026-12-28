@@ -15,23 +15,25 @@ enum Appearance: String, CaseIterable, Identifiable {
     }
 }
 
+/// One log for the app and its Shortcuts action, which can run without a window.
+enum FoodLog {
+    static let container: ModelContainer = {
+        do {
+            // Keep `groupContainer: .none`. Without it, SwiftData moves to the folder shared
+            // with the widget, and food logged in earlier versions would seem to disappear.
+            return try ModelContainer(for: FoodEntry.self, MealPhoto.self, WeighIn.self,
+                                      configurations: ModelConfiguration(groupContainer: .none))
+        } catch {
+            fatalError("Couldn't open the food log: \(error)")
+        }
+    }()
+}
+
 @main
 struct TallyApp: App {
     @State private var health = HealthStore()
     @State private var profile = ProfileStore()
     @State private var backups = AutoBackup()
-    private let container: ModelContainer
-
-    init() {
-        do {
-            // Keep `groupContainer: .none`. Without it, SwiftData moves to the folder shared
-            // with the widget, and food logged in earlier versions would seem to disappear.
-            container = try ModelContainer(for: FoodEntry.self, MealPhoto.self, WeighIn.self,
-                                           configurations: ModelConfiguration(groupContainer: .none))
-        } catch {
-            fatalError("Couldn't open the food log: \(error)")
-        }
-    }
 
     var body: some Scene {
         WindowGroup {
@@ -41,7 +43,7 @@ struct TallyApp: App {
                 .environment(profile)
                 .environment(backups)
         }
-        .modelContainer(container)
+        .modelContainer(FoodLog.container)
     }
 }
 
