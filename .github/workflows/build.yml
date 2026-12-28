@@ -54,3 +54,28 @@ jobs:
           ./draw widget.png
           # In the log as text, to look at without downloading anything.
           base64 -b 160 -i widget.png | sed 's/^/PNG:/'
+  sidestore:
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Choose the newest Xcode
+        run: |
+          newest=$(for x in /Applications/Xcode*.app; do
+            echo "$(defaults read "$x/Contents/version" CFBundleShortVersionString) $x"
+          done | sort -V | tail -1 | cut -d' ' -f2-)
+          sudo xcode-select -s "$newest/Contents/Developer"
+          xcodebuild -version
+      - name: Build and pack for SideStore
+        run: |
+          set -o pipefail
+          # "Tally 2" so it can't be mixed up with the copy installed from Xcode.
+          xcodebuild -project Tally.xcodeproj -scheme Tally -configuration Release -derivedDataPath out \
+            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO "INFOPLIST_KEY_CFBundleDisplayName=Tally 2" build \
+            | xcbeautify --renderer github-actions
+          Checks/package.sh out/Build/Products/Release-iphoneos/Tally.app "$PWD/Tally.ipa"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tally-for-SideStore
+          path: Tally.ipa
+          if-no-files-found: error

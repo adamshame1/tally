@@ -29,6 +29,12 @@ other copy. Importing the same file twice doesn't add anything twice. Deleting T
 Settings > Automatic backup saves the same file once a day to a folder you choose, and keeps the newest 3. To get your
 log back after a reinstall, use Import backup and pick the latest file.
 
+## Keep it on the phone with SideStore
+
+Every build on GitHub (Actions > Build) also makes `Tally-for-SideStore`, an unsigned `Tally.ipa` that SideStore signs with your
+Apple ID. It installs next to the Xcode copy as "Tally 2", with an empty log, so export a backup from the old one and import it.
+SideStore has to pass on the Apple Health permission, which the official version may not do.
+
 ## Add the widget
 
 Open Tally once, then touch and hold the Home Screen > Edit > Add Widget > Tally. There are small and medium sizes,
