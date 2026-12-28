@@ -8,6 +8,12 @@ enum Theme {
     static let steps = dynamic(light: (0.45, 0.31, 0.68), dark: (0.74, 0.62, 0.98))
     static let resting = dynamic(light: (0.62, 0.64, 0.68), dark: (0.45, 0.47, 0.52))
 
+    /// The body map: skin, a muscle that wasn't trained, and the least and most trained ones.
+    static let bodySkin = dynamic(light: (0.89, 0.90, 0.92), dark: (0.21, 0.22, 0.24))
+    static let bodyMuscle = dynamic(light: (0.76, 0.78, 0.81), dark: (0.33, 0.34, 0.37))
+    static let bodyLow = dynamic(light: (0.65, 0.76, 0.93), dark: (0.21, 0.35, 0.56))
+    static let bodyHigh = dynamic(light: (0.11, 0.30, 0.62), dark: (0.56, 0.73, 1.00))
+
     static func color(_ kind: ActivityKind) -> Color {
         switch kind {
         case .workouts: return workout

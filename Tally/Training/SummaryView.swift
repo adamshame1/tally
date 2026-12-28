@@ -185,10 +185,18 @@ struct BodySections: View {
             }
             .listRowSeparator(.hidden)
 
-            BodyMap(sets: sets)
-                .frame(height: 300)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
+            VStack(spacing: 14) {
+                BodyMap(sets: sets).frame(height: 340)
+                HStack(spacing: 8) {
+                    Text("Fewer sets")
+                    Capsule().fill(LinearGradient(colors: [Theme.bodyLow, Theme.bodyHigh], startPoint: .leading, endPoint: .trailing)).frame(width: 90, height: 6)
+                    Text("More")
+                }
+                .font(.footnote).foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
         }
 
         Section {
@@ -225,20 +233,28 @@ private struct BodyMap: View {
 
     var body: some View {
         Canvas { canvas, size in
-            let gap = 14.0
-            let scale = min(size.height / BodyArt.height, (size.width - gap) / (2 * BodyArt.width))
-            let left = (size.width - 2 * BodyArt.width * scale - gap) / 2, most = max(1, sets.values.max() ?? 1)
-            for (i, muscles) in [Self.front, Self.back].enumerated() {
-                let origin = CGAffineTransform(translationX: left + Double(i) * (BodyArt.width * scale + gap), y: 0).scaledBy(x: scale, y: scale)
-                let mirror = origin.translatedBy(x: BodyArt.width, y: 0).scaledBy(x: -1, y: 1)
-                for side in [origin, mirror] {
-                    canvas.fill(Self.outline.applying(side), with: .color(.secondary.opacity(0.25)))
+            let gap = 8.0, wide = 2 * BodyArt.halfWidth
+            let scale = min(size.height / BodyArt.height, size.width / (2 * wide + gap))
+            let most = max(1, sets.values.max() ?? 1)
+            for (muscles, skin, middle) in [(Self.front, Self.frontSkin, -(wide + gap) / 2), (Self.back, Self.backSkin, (wide + gap) / 2)] {
+                for side in [1.0, -1.0] {
+                    let place = CGAffineTransform(translationX: size.width / 2 + middle * scale, y: 0).scaledBy(x: side * scale, y: scale)
+                    let shape = skin.applying(place)
+                    canvas.fill(shape, with: .color(Theme.bodySkin))
                     var inside = canvas
-                    inside.clip(to: Self.outline.applying(side))
-                    for (muscle, path) in muscles {
-                        let place = path.applying(side)
-                        inside.fill(place, with: .color(.secondary.opacity(0.3)))
-                        if let done = sets[muscle] { inside.fill(place, with: .color(Theme.workout.opacity(0.35 + 0.65 * done / most))) }
+                    inside.clip(to: shape)
+                    for muscle in muscles {
+                        let area = muscle.shape.applying(place)
+                        if let name = muscle.name, let done = sets[name] {
+                            // Solid, then the strong colour on top, which gives an exact blend of the two.
+                            inside.fill(area, with: .color(Theme.bodyLow))
+                            inside.fill(area, with: .color(Theme.bodyHigh.opacity(done / most)))
+                        } else {
+                            inside.fill(area, with: .color(Theme.bodyMuscle))
+                        }
+                        inside.stroke(muscle.fibres.applying(place), with: .color(Theme.bodySkin.opacity(0.6)), lineWidth: 0.32 * scale)
+                        // The gap that keeps each muscle apart from the next.
+                        inside.stroke(area, with: .color(Theme.bodySkin), style: StrokeStyle(lineWidth: 0.9 * scale, lineJoin: .round))
                     }
                 }
             }
@@ -247,24 +263,59 @@ private struct BodyMap: View {
         .accessibilityLabel("Front and back of the body, with the trained muscles coloured")
     }
 
-    private static let outline = path(BodyArt.outline)
-    private static let front = BodyArt.front.map { ($0.0, path($0.1)) }
-    private static let back = BodyArt.back.map { ($0.0, path($0.1)) }
+    private struct Piece {
+        let name: Muscle?
+        let shape: Path
+        let fibres: Path
 
-    private static func path(_ text: String) -> Path {
-        var out = Path(), rest = text.split(separator: " ")[...]
-        func next() -> CGPoint {
-            let x = Double(rest.removeFirst()) ?? 0, y = Double(rest.removeFirst()) ?? 0
-            return CGPoint(x: x, y: y)
+        init(_ name: Muscle?, _ numbers: String) {
+            let n = numbers.split(separator: " ").compactMap { Double($0) }
+            let points = stride(from: 0, to: n.count - 1, by: 2).map { CGPoint(x: n[$0], y: n[$0 + 1]) }
+            let a = Array(points[0..<4]), b = Array(points[4..<8])
+            self.name = name
+            shape = Path { p in
+                p.move(to: a[0])
+                p.addCurve(to: a[3], control1: a[1], control2: a[2])
+                p.addLine(to: b[3])
+                p.addCurve(to: b[0], control1: b[2], control2: b[1])
+                p.closeSubpath()
+            }
+            // A fibre about every 2 units where the muscle is widest.
+            let width = zip(a, b).map { abs($0.x - $1.x) + abs($0.y - $1.y) }.max() ?? 0
+            let count = max(2, Int((width / 2.1).rounded()))
+            fibres = Path { p in
+                for i in 1..<count {
+                    let t = Double(i) / Double(count)
+                    let c = zip(a, b).map { CGPoint(x: $0.x + ($1.x - $0.x) * t, y: $0.y + ($1.y - $0.y) * t) }
+                    p.move(to: c[0])
+                    p.addCurve(to: c[3], control1: c[1], control2: c[2])
+                }
+            }
         }
-        while let step = rest.popFirst() {
-            switch step {
-            case "M": out.move(to: next())
-            case "L": out.addLine(to: next())
-            case "C":
-                let a = next(), b = next(), end = next()
-                out.addCurve(to: end, control1: a, control2: b)
-            default: out.closeSubpath()
+    }
+
+    private static let front = BodyArt.front.map { Piece($0.0, $0.1) }
+    private static let back = BodyArt.back.map { Piece($0.0, $0.1) }
+    private static let frontSkin = skin(BodyArt.outline)
+    private static let backSkin = skin(BodyArt.outline + [BodyArt.seat])
+
+    private static func skin(_ parts: [String]) -> Path {
+        var out = Path()
+        for part in parts {
+            var rest = part.split(separator: " ")[...]
+            func next() -> CGPoint {
+                let x = Double(rest.removeFirst()) ?? 0, y = Double(rest.removeFirst()) ?? 0
+                return CGPoint(x: x, y: y)
+            }
+            while let step = rest.popFirst() {
+                switch step {
+                case "M": out.move(to: next())
+                case "L": out.addLine(to: next())
+                case "C":
+                    let a = next(), b = next(), end = next()
+                    out.addCurve(to: end, control1: a, control2: b)
+                default: out.closeSubpath()
+                }
             }
         }
         return out
