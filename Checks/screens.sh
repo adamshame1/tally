@@ -2,8 +2,10 @@
 # Opens Add food on each tab with 30 foods logged, and the Training screens with made-up workouts, in a simulator.
 # Fails if the app closes. Prints small pictures in the log, to look at without downloading anything.
 set -euo pipefail
-app=$1
-id=$(defaults read "$app/Info" CFBundleIdentifier)
+trap 'echo "FAILED: line $LINENO: $BASH_COMMAND"' ERR
+app=$(cd "$1" && pwd)  # simctl and PlistBuddy want a full path
+id=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$app/Info.plist")
+echo "checking $id"
 xcrun simctl list runtimes
 # The newest Xcode can come without any iPhone set up, so make one.
 phone=$(xcrun simctl list -j | python3 -c '
