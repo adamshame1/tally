@@ -52,9 +52,9 @@ jobs:
           done | sort -V | tail -1 | cut -d' ' -f2-)
           sudo xcode-select -s "$newest/Contents/Developer"
           xcodebuild -version
-      - name: Draw the walking widget
+      - name: Draw the walking and nutrition widgets
         run: |
-          swiftc -swift-version 5 -parse-as-library -o draw Checks/widget.swift TallyWidget/TrailViews.swift \
+          swiftc -swift-version 5 -parse-as-library -o draw Checks/widget.swift TallyWidget/TrailViews.swift TallyWidget/NutritionViews.swift Shared/Macros.swift \
             Shared/Companion.swift Shared/CompanionView.swift Shared/SnailArt.swift
           ./draw widget.png
           # In the log as text, to look at without downloading anything.

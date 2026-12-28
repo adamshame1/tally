@@ -12,6 +12,8 @@ struct DaySnapshot: Codable, Equatable {
     var target: Double?
     /// The companion's name. Nil in data saved by earlier versions.
     var companionName: String?
+    /// Nutrients eaten. Nil in data saved by earlier versions.
+    var macros: Macros?
 
     /// The same settings with the day's numbers cleared if `date` is on a later day.
     func rolled(to date: Date, calendar: Calendar = .current) -> DaySnapshot {
@@ -19,6 +21,7 @@ struct DaySnapshot: Codable, Equatable {
         var next = self
         next.day = calendar.startOfDay(for: date)
         next.eaten = 0
+        next.macros = nil
         next.active = 0
         next.steps = 0
         return next

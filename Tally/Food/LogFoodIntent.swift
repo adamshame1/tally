@@ -31,6 +31,7 @@ struct LogFoodIntent: AppIntent {
 
         if var today = SharedStore.load()?.rolled(to: .now) {
             today.eaten += foods.reduce(0) { $0 + $1.kcal }
+            today.macros = Macros.total([today.macros ?? Macros()] + foods.map(\.macros))
             SharedStore.save(today)
             WidgetCenter.shared.reloadAllTimelines()
         }

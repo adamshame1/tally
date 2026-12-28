@@ -39,7 +39,8 @@ SideStore has to pass on the Apple Health permission, which the official version
 
 Open Tally once, then touch and hold the Home Screen > Edit > Add Widget > Tally. There are small and medium sizes,
 plus two for the Lock Screen.
-There is also a walking widget: swipe across in Tally's widget list to Snail trail, where Pip crawls towards the castle. iOS decides when widgets refresh; Tally asks for every 30 minutes and whenever you leave the app.
+There is also a walking widget: swipe across in Tally's widget list to Snail trail, where Pip crawls towards the castle, or
+Nutrition goals, a small square with today's calories and nutrients against your goals. iOS decides when widgets refresh; Tally asks for every 30 minutes and whenever you leave the app.
 
 ## The companion
 

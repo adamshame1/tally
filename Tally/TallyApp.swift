@@ -70,7 +70,7 @@ private struct RootView: View {
         .preferredColorScheme(appearance.scheme)
         .onOpenURL { url in
             // The widget's + button. TodayView opens the form.
-            if url.host() == "add" { page = .day }
+            if url.host() == "add" || url.host() == "day" { page = .day }
             if url.host() == "walk" { page = .walk }
         }
         .task { await backups.run(context: context, profile: profile.value) }
@@ -88,7 +88,7 @@ private struct RootView: View {
             predicate: #Predicate { $0.eatenAt >= today && $0.eatenAt < end }))) ?? []
         let saved = UserDefaults.standard
         // Left before Health finished loading: keep the last target instead of a rougher one.
-        let target = profile.value.kcalGoal ?? (health.usualActiveLoaded
+        let target = profile.value.kcalGoal.flatMap { $0 > 0 ? $0 : nil } ?? (health.usualActiveLoaded
             ? WeightPlan.make(for: profile.value, active: health.usualActive, now: .now).target
             : SharedStore.load()?.target)
         SharedStore.save(DaySnapshot(
@@ -99,7 +99,8 @@ private struct RootView: View {
             stepGoal: saved.object(forKey: Prefs.stepGoal) as? Int ?? Prefs.defaultStepGoal,
             profile: profile.value,
             target: target,
-            companionName: saved.string(forKey: Prefs.companionName)
+            companionName: saved.string(forKey: Prefs.companionName),
+            macros: Macros.total(foods.map(\.macros))
         ))
         WidgetCenter.shared.reloadAllTimelines()
     }

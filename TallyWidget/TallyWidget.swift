@@ -6,6 +6,7 @@ struct TallyWidgets: WidgetBundle {
     var body: some Widget {
         TallyWidget()
         TrailWidget()
+        NutritionWidget()
     }
 }
 
