@@ -46,7 +46,7 @@ struct NutritionGoalView: View {
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
             } footer: {
-                Text("Based on your calories and weight: 1.6 g of protein per kg, 30% of calories from fat, and the rest from carbs. The sugar limit is 10% of calories, which the World Health Organization advises for added sugars. Sugar in whole fruit and milk counts here too, so going a little over from those is fine. Ask a doctor or dietitian first if you have a health condition such as kidney disease or diabetes.")
+                Text("Based on your calories and weight: 1.6 g of protein per kg and at least \(NutritionGoal.leastProtein.kcalText) g, 30% of calories from fat, and the rest from carbs. The sugar limit is 5% of calories, the World Health Organization's stricter advice for added sugars. Sugar in whole fruit and milk counts here too, so going over from those is fine. Ask a doctor or dietitian first if you have a health condition such as kidney disease or diabetes.")
             }
         }
         .navigationTitle("Nutrition goals")

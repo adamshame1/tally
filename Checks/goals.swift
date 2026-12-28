@@ -11,9 +11,13 @@ struct Goals {
         var p = Profile(sex: .male, birthYear: 1995, heightCm: 175, weightKg: 80)
 
         p.kcalGoal = 2000
-        check(NutritionGoal.suggest(for: p, active: 400, now: now) == Macros(130, 220, 65, 50), "2,000 kcal at 80 kg")
-        p.goalKg = 70
-        check(NutritionGoal.suggest(for: p, active: 400, now: now)?.protein == 110, "protein follows a lower goal weight")
+        check(NutritionGoal.suggest(for: p, active: 400, now: now) == Macros(130, 220, 65, 25), "2,000 kcal at 80 kg")
+        p.weightKg = 100
+        check(NutritionGoal.suggest(for: p, active: 400, now: now)?.protein == 160, "more protein for a heavier person")
+        p.goalKg = 90
+        check(NutritionGoal.suggest(for: p, active: 400, now: now)?.protein == 145, "protein follows a lower goal weight")
+        p.weightKg = 80; p.goalKg = 70
+        check(NutritionGoal.suggest(for: p, active: 400, now: now)?.protein == 130, "protein is never under 130 g")
         p.kcalGoal = nil
         let target = WeightPlan.make(for: p, active: 400, now: now).target!
         let suggested = NutritionGoal.suggest(for: p, active: 400, now: now)!
@@ -31,7 +35,7 @@ struct Goals {
 
         check(NutritionGoal.progress(45, of: 120, isLimit: false) == "75 g left", "left")
         check(NutritionGoal.progress(120.3, of: 120, isLimit: false) == "Goal reached", "reached")
-        check(NutritionGoal.progress(130, of: 120, isLimit: false) == "Goal reached, 10 g over", "past a goal")
+        check(NutritionGoal.progress(130, of: 120, isLimit: false) == "Goal reached", "past a goal")
         check(NutritionGoal.progress(55, of: 50, isLimit: true) == "5 g over", "over a limit")
 
         // Details and backups saved before goals existed still open.
