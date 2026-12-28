@@ -57,6 +57,9 @@ Weight > Weight goal takes a goal weight and a weekly pace, and works out what t
 Add food > Manual lets you type everything yourself. Built-in, packaged and guessed foods fill these in; you can change them on any food. Foods logged before this version
 have none until you add them. Where the built-in figures come from is noted in `Tally/Food/FoodTable.swift`.
 
+Day > Set nutrition goals takes a daily amount for calories and each nutrient, or suggests them from your weight and calories.
+The rules are in `Tally/Core/NutritionGoal.swift`. A typed calorie goal replaces the one from Weight goal.
+
 ## Log food with Claude
 
 Settings > Claude > Copy instructions for Claude, then either:

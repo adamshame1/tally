@@ -82,7 +82,8 @@ struct Backup: Codable, Equatable {
     func profile(over current: Profile) -> Profile {
         Profile(sex: profile.sex ?? current.sex, birthYear: profile.birthYear ?? current.birthYear,
                 heightCm: profile.heightCm ?? current.heightCm, weightKg: profile.weightKg ?? current.weightKg,
-                goalKg: profile.goalKg ?? current.goalKg, weeklyLossKg: profile.weeklyLossKg ?? current.weeklyLossKg)
+                goalKg: profile.goalKg ?? current.goalKg, weeklyLossKg: profile.weeklyLossKg ?? current.weeklyLossKg,
+                kcalGoal: profile.kcalGoal ?? current.kcalGoal, nutritionGoal: profile.nutritionGoal ?? current.nutritionGoal)
     }
 
     static func summary(foods: Int, photos: Int, weights: Int) -> String {

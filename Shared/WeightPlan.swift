@@ -49,7 +49,7 @@ struct WeightPlan: Equatable {
 
         // Without Health data, assume a mostly seated day.
         let burned = active.map { resting + $0 } ?? resting * 1.2
-        let minimum = sex == .male ? 1500.0 : 1200.0
+        let minimum = minimum(sex)
         guard kg > goal else { return .reached(max(minimum, tens(burned))) }
 
         let asked = profile.weeklyLossKg ?? defaultPace
@@ -72,6 +72,8 @@ struct WeightPlan: Equatable {
         }.filter { $0 > 0 }
         return found.count >= 3 ? found.reduce(0, +) / Double(found.count) : nil
     }
+
+    static func minimum(_ sex: Profile.Sex) -> Double { sex == .male ? 1500 : 1200 }
 
     private static func tens(_ kcal: Double) -> Double { (kcal / 10).rounded() * 10 }
 }

@@ -164,6 +164,10 @@ struct Profile: Codable, Equatable {
     var weightKg: Double?
     var goalKg: Double?
     var weeklyLossKg: Double?
+    /// Typed calories per day. Used in place of the weight goal's.
+    var kcalGoal: Double?
+    /// Grams per day. Sugar is a limit.
+    var nutritionGoal: Macros?
 
     /// Mifflin-St Jeor resting energy for a full day. nil until every detail is filled in and plausible.
     func restingPerDay(year: Int) -> Double? {

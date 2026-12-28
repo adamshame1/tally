@@ -88,9 +88,9 @@ private struct RootView: View {
             predicate: #Predicate { $0.eatenAt >= today && $0.eatenAt < end }))) ?? []
         let saved = UserDefaults.standard
         // Left before Health finished loading: keep the last target instead of a rougher one.
-        let target = health.usualActiveLoaded
+        let target = profile.value.kcalGoal ?? (health.usualActiveLoaded
             ? WeightPlan.make(for: profile.value, active: health.usualActive, now: .now).target
-            : SharedStore.load()?.target
+            : SharedStore.load()?.target)
         SharedStore.save(DaySnapshot(
             day: today,
             eaten: foods.reduce(0) { $0 + $1.kcal },

@@ -55,7 +55,10 @@ struct HistoryView: View {
                         LabeledContent("Burned", value: "\(average(full.map(\.burned))) kcal")
                         ForEach(Macros.fields, id: \.label) { field in
                             let known = full.compactMap { $0.macros[keyPath: field.path] }
-                            if !known.isEmpty { LabeledContent(field.label, value: "\(average(known)) g") }
+                            if !known.isEmpty {
+                                let goal = profile.value.nutritionGoal?[keyPath: field.path].map { " of \($0.kcalText)" } ?? ""
+                                LabeledContent(field.label, value: "\(average(known))\(goal) g")
+                            }
                         }
                     }
                 } header: {

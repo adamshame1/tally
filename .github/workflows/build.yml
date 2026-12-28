@@ -26,9 +26,14 @@ jobs:
           code="$GITHUB_WORKSPACE"
           # Same module name, as in the app, because it is part of how the log is stored.
           swiftc -swift-version 5 -parse-as-library -module-name Tally -D OLD -o old OldFoodEntry.swift "$code/Checks/upgrade.swift"
-          swiftc -swift-version 5 -parse-as-library -module-name Tally -o new "$code/Tally/Food/FoodEntry.swift" "$code/Tally/Core/Macros.swift" "$code/Checks/upgrade.swift"
+          swiftc -swift-version 5 -parse-as-library -module-name Tally -o new "$code/Tally/Food/FoodEntry.swift" "$code/Shared/Macros.swift" "$code/Checks/upgrade.swift"
           ./old "$RUNNER_TEMP/food.store"
           ./new "$RUNNER_TEMP/food.store"
+      - name: Nutrition goals
+        run: |
+          swiftc -swift-version 5 -parse-as-library -o "$RUNNER_TEMP/goals" Checks/goals.swift Tally/Core/NutritionGoal.swift \
+            Tally/Backup/Backup.swift Shared/Macros.swift Shared/WeightPlan.swift Shared/EnergyMath.swift
+          "$RUNNER_TEMP/goals"
       - name: Build the app
         run: |
           xcodebuild -version

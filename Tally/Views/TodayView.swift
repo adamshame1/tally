@@ -119,16 +119,23 @@ private struct DayList: View {
                 }
             }
 
-            if !foods.isEmpty {
-                Section {
-                    MacroTotals(macros: Macros.total(foods.map(\.macros)))
-                } header: {
-                    Text("Nutrition")
-                } footer: {
-                    let missing = foods.filter { !$0.macros.isComplete }.count
-                    if missing > 0 {
-                        Text("\(missing) of \(foods.count) foods \(missing == 1 ? "has" : "have") nutrients missing, so the real totals are higher. Tap a food to fill them in.")
+            Section {
+                let total = Macros.total(foods.map(\.macros))
+                if let goal = profile.value.nutritionGoal {
+                    ForEach(Macros.fields, id: \.label) { field in
+                        NutrientRow(label: field.label, eaten: total[keyPath: field.path], goal: goal[keyPath: field.path],
+                                    isLimit: field.path == \.sugar)
                     }
+                } else if !foods.isEmpty {
+                    MacroTotals(macros: total)
+                }
+                NavigationLink(hasGoals ? "Change nutrition goals" : "Set nutrition goals") { NutritionGoalView() }
+            } header: {
+                Text("Nutrition")
+            } footer: {
+                let missing = foods.filter { !$0.macros.isComplete }.count
+                if missing > 0 {
+                    Text("\(missing) of \(foods.count) foods \(missing == 1 ? "has" : "have") nutrients missing, so the real totals are higher. Tap a food to fill them in.")
                 }
             }
 
@@ -189,8 +196,11 @@ private struct DayList: View {
         }
     }
 
-    /// Today only: the target follows your current weight, so it doesn't apply to past days.
+    private var hasGoals: Bool { profile.value.nutritionGoal != nil || profile.value.kcalGoal != nil }
+
+    /// Your own number, or today only the weight goal's: that one follows your current weight, so it doesn't apply to past days.
     private var target: Double? {
+        if let own = profile.value.kcalGoal, own > 0 { return own }
         guard Calendar.current.isDateInToday(day), health.usualActiveLoaded else { return nil }
         return WeightPlan.make(for: profile.value, active: health.usualActive, now: .now).target
     }
