@@ -1,5 +1,6 @@
 #if DEBUG
 import SwiftUI
+import UserNotifications
 
 extension View {
     /// Leaves a file for Checks/screens.sh once this has been on screen for a moment. A frozen or closed app never gets here.
@@ -17,6 +18,7 @@ struct CheckScreen: View {
     let name: String
     @Environment(HealthStore.self) private var health
     @State private var ready = false
+    @State private var reminders = "Checking"
 
     var body: some View {
         Group {
@@ -29,6 +31,19 @@ struct CheckScreen: View {
                         ExerciseView(name: "Seated Row (Machine)", points: LiftMath.history(of: "Seated Row (Machine)", in: LiftStore.shared.lifts))
                     }
                 case "weight": NavigationStack { WeightView() }
+                case "reminder":
+                    Form {
+                        WeighReminderSection()
+                        Text(reminders)
+                    }
+                    .task {
+                        // Twice, to see that only one stays scheduled.
+                        for _ in 0..<2 { await MorningReminder.shared.update(ask: true) }
+                        reminders = await UNUserNotificationCenter.current().pendingNotificationRequests().map {
+                            let trigger = $0.trigger as? UNCalendarNotificationTrigger
+                            return "\($0.content.title)\n\(trigger?.nextTriggerDate()?.formatted() ?? "Never"), repeats: \(trigger?.repeats == true)"
+                        }.joined(separator: "\n\n")
+                    }
                 case "body": NavigationStack { List { BodySections(lifts: LiftStore.shared.lifts) } }
                 default: TrainingView()
                 }

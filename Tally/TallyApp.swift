@@ -1,5 +1,6 @@
 import SwiftData
 import SwiftUI
+import UserNotifications
 import WidgetKit
 
 enum Appearance: String, CaseIterable, Identifiable {
@@ -35,6 +36,11 @@ struct TallyApp: App {
     @State private var profile = ProfileStore()
     @State private var backups = AutoBackup()
 
+    init() {
+        // Set before launch ends, or a tap on the reminder that opens the app is missed.
+        UNUserNotificationCenter.current().delegate = MorningReminder.shared
+    }
+
     var body: some Scene {
         WindowGroup {
             Group {
@@ -63,10 +69,11 @@ private struct RootView: View {
     @Environment(\.scenePhase) private var phase
     @AppStorage(Prefs.appearance) private var appearance = Appearance.system
     @State private var page = Page.day
+    @State private var weighIn = false
 
     var body: some View {
         TabView(selection: $page) {
-            TodayView(openWalk: { page = .walk })
+            TodayView(weighIn: $weighIn, openWalk: { page = .walk })
                 .tabItem { Label("Day", systemImage: "chart.bar.fill") }.tag(Page.day)
             WalkView().tabItem { Label("Walk", systemImage: "figure.walk") }.tag(Page.walk)
             TrainingView().tabItem { Label("Training", systemImage: "dumbbell.fill") }.tag(Page.training)
@@ -84,6 +91,12 @@ private struct RootView: View {
                 UserDefaults.standard.set(TrainingView.Part.weights.rawValue, forKey: "trainingPart")
                 LiftStore.shared.importHevy(url)
             }
+        }
+        .onChange(of: MorningReminder.shared.tapped, initial: true) { _, tapped in
+            guard tapped else { return }
+            MorningReminder.shared.tapped = false
+            page = .day
+            weighIn = true
         }
         .task { await backups.run(context: context, profile: profile.value) }
         .onChange(of: phase) { _, new in

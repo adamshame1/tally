@@ -29,6 +29,8 @@ struct SettingsView: View {
                     Text("Your weigh-ins, progress and weight goal.")
                 }
 
+                WeighReminderSection()
+
                 Section("Walking") {
                     Stepper("Daily goal: \(stepGoal.formatted()) steps", value: $stepGoal, in: 1000...40000, step: 500)
                     LabeledContent("Companion's name") {

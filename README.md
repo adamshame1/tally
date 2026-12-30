@@ -54,6 +54,10 @@ Importing again adds what's new. The sessions are kept in `lifts.json` in the ap
 Pip is a snail that starts each day in its shell and moves into bigger homes as you walk, reaching the castle at your
 daily step goal. It resets at midnight. Change the share of the goal each home needs in `Shared/Companion.swift`, and the drawings in `Shared/SnailArt.swift`.
 
+## The morning reminder
+
+A notification at 7:30 every day opens the weigh-in. Change the time or turn it off in Settings > Morning weight.
+
 ## The weight goal
 
 Settings > Weight > Weight goal takes a goal weight and a weekly pace, and works out what to eat each day: your usual burn

@@ -2,6 +2,8 @@ import SwiftData
 import SwiftUI
 
 struct TodayView: View {
+    /// Set to open the weigh-in for today.
+    @Binding var weighIn: Bool
     let openWalk: () -> Void
     @Environment(HealthStore.self) private var health
     @Environment(ProfileStore.self) private var profile
@@ -10,12 +12,13 @@ struct TodayView: View {
     @State private var day = Calendar.current.startOfDay(for: .now)
     @State private var followsToday = true
     @State private var adding = false
+    @State private var weighing = false
 
     private var isToday: Bool { Calendar.current.isDateInToday(day) }
 
     var body: some View {
         NavigationStack {
-            DayList(day: day, adding: $adding, openWalk: openWalk)
+            DayList(day: day, adding: $adding, weighing: $weighing, openWalk: openWalk)
                 .navigationTitle(title)
                 .toolbar {
                     ToolbarItemGroup(placement: .topBarLeading) {
@@ -28,7 +31,7 @@ struct TodayView: View {
                 }
                 .refreshable { await health.load(last: day) }
         }
-        .sheet(isPresented: $adding) {
+        .sheet(isPresented: $adding, onDismiss: openWeighIn) {
             AddFoodView(day: day)
             #if DEBUG
                 .reportsDrawn()
@@ -44,6 +47,11 @@ struct TodayView: View {
                 adding = true
                 return
             }
+            // The same as tapping the reminder.
+            if UserDefaults.standard.bool(forKey: "checkWeighIn") {
+                MorningReminder.shared.tapped = true
+                return
+            }
             #endif
             // Asked any earlier, iPhone may not show the permission sheet.
             while UIApplication.shared.applicationState != .active {
@@ -54,7 +62,10 @@ struct TodayView: View {
             await health.load(last: day)
             await health.loadWeights()
             await health.loadUsualActive()
+            // After the Health question, so iPhone asks one thing at a time.
+            await MorningReminder.shared.update(ask: true)
         }
+        .onChange(of: weighIn, initial: true) { openWeighIn() }
         .onOpenURL { url in
             guard url.host() == "add" else { return }
             day = Calendar.current.startOfDay(for: .now)
@@ -70,7 +81,18 @@ struct TodayView: View {
                 await health.loadWeights()
                 await health.loadUsualActive()
             }
+            // Notices if notifications were allowed in iPhone's Settings meanwhile.
+            Task { await MorningReminder.shared.update(ask: false) }
         }
+    }
+
+    /// Waits for Add food to close first, so nothing typed there is lost.
+    private func openWeighIn() {
+        guard weighIn, !adding else { return }
+        weighIn = false
+        day = Calendar.current.startOfDay(for: .now)
+        followsToday = true
+        weighing = true
     }
 
     private var title: String {
@@ -90,6 +112,7 @@ struct TodayView: View {
 private struct DayList: View {
     let day: Date
     @Binding var adding: Bool
+    @Binding var weighing: Bool
     let openWalk: () -> Void
     @Environment(HealthStore.self) private var health
     @Environment(ProfileStore.self) private var profile
@@ -99,12 +122,12 @@ private struct DayList: View {
     @Query private var weighIns: [WeighIn]
     @AppStorage(Prefs.stepGoal) private var stepGoal = Prefs.defaultStepGoal
     @AppStorage(Prefs.companionName) private var companionName = Prefs.defaultCompanionName
-    @State private var weighing = false
 
-    init(day: Date, adding: Binding<Bool>, openWalk: @escaping () -> Void) {
+    init(day: Date, adding: Binding<Bool>, weighing: Binding<Bool>, openWalk: @escaping () -> Void) {
         self.day = day
         self.openWalk = openWalk
         _adding = adding
+        _weighing = weighing
         let end = Calendar.current.date(byAdding: .day, value: 1, to: day) ?? day
         _foods = Query(filter: #Predicate<FoodEntry> { $0.eatenAt >= day && $0.eatenAt < end },
                        sort: \FoodEntry.eatenAt)
@@ -212,7 +235,12 @@ private struct DayList: View {
                 }
             }
         }
-        .sheet(isPresented: $weighing) { WeighInSheet(day: day, start: weight?.kg ?? profile.value.weightKg) }
+        .sheet(isPresented: $weighing) {
+            WeighInSheet(day: day, start: weight?.kg ?? profile.value.weightKg)
+            #if DEBUG
+                .reportsDrawn()
+            #endif
+        }
     }
 
     private func note(_ kind: ActivityKind) -> String {
