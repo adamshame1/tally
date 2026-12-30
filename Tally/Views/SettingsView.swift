@@ -5,7 +5,6 @@ struct SettingsView: View {
     @Environment(ProfileStore.self) private var profile
 
     @State private var checking = false
-    @State private var copied = false
     @AppStorage(Prefs.appearance) private var appearance = Appearance.system
     @AppStorage(Prefs.stepGoal) private var stepGoal = Prefs.defaultStepGoal
     @AppStorage(Prefs.companionName) private var companionName = Prefs.defaultCompanionName
@@ -58,23 +57,7 @@ struct SettingsView: View {
                     Text("Used to estimate the calories you burn at rest (Mifflin-St Jeor). Your weight updates when you log a new one. Saved on this phone only.")
                 }
 
-                Section {
-                    Button(copied ? "Copied" : "Copy instructions for Claude") {
-                        UIPasteboard.general.string = ClaudeText.instructions
-                        copied = true
-                    }
-                } header: {
-                    Text("Claude")
-                } footer: {
-                    Text("""
-                    To log without opening Tally, make a shortcut in the Shortcuts app with these three actions:
-                    1. Ask for Input
-                    2. Ask Claude: paste the instructions, then add the input
-                    3. Log Food from Claude: use Claude's answer
-
-                    For normal Claude chats, paste the instructions into Claude's own settings once. Then copy an answer and paste it under Add food.
-                    """)
-                }
+                ClaudeSection()
 
                 Section {
                     source("Hevy", .hevy)
@@ -118,7 +101,7 @@ struct SettingsView: View {
                 BackupSection()
 
                 Section("Food data") {
-                    Link("Packaged foods: Open Food Facts", destination: URL(string: "https://world.openfoodfacts.org")!)
+                    Link("Packaged foods: Open Food Facts (Open Database License)", destination: URL(string: "https://world.openfoodfacts.org")!)
                 }
             }
             .navigationTitle("Settings")

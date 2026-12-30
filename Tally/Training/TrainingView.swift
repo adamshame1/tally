@@ -1,19 +1,17 @@
 import Charts
 import SwiftUI
-import UniformTypeIdentifiers
 
-/// Runs and walks from Apple Health, weight training with the sets imported from Hevy, and a summary of those.
+/// Weight training with the sets imported from Hevy, and a summary of it.
 struct TrainingView: View {
     enum Part: String, CaseIterable, Identifiable {
-        case cardio = "Runs & walks", weights = "Weights", summary = "Summary"
+        case weights = "Weights", summary = "Summary"
         var id: String { rawValue }
     }
 
     @Environment(HealthStore.self) private var health
     @Environment(\.scenePhase) private var phase
-    @AppStorage("trainingPart") private var part = Part.cardio
+    @AppStorage("trainingPart") private var part = Part.weights
     @State private var store = LiftStore.shared
-    @State private var importing = false
 
     var body: some View {
         NavigationStack {
@@ -26,19 +24,11 @@ struct TrainingView: View {
                 .listRowInsets(EdgeInsets())
 
                 switch part {
-                case .cardio: CardioSections(sessions: health.sessions.filter { $0.kind != .workouts || $0.km != nil })
-                case .weights:
-                    LiftSections(lifts: store.lifts, missing: LiftMath.missing(health.sessions, from: store.lifts)) { importing = true }
-                case .summary: SummarySections(lifts: store.lifts) { importing = true }
+                case .weights: LiftSections(lifts: store.lifts, missing: LiftMath.missing(health.sessions, from: store.lifts))
+                case .summary: SummarySections(lifts: store.lifts)
                 }
             }
             .navigationTitle("Training")
-            .fileImporter(isPresented: $importing, allowedContentTypes: [.commaSeparatedText, .plainText]) { result in
-                switch result {
-                case .success(let url): store.importHevy(url)
-                case .failure(let error): store.result = error.localizedDescription
-                }
-            }
             .alert("Hevy import", isPresented: Binding(get: { store.result != nil }, set: { if !$0 { store.result = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: {
@@ -51,78 +41,9 @@ struct TrainingView: View {
     }
 }
 
-private struct CardioSections: View {
-    let sessions: [TrainingSession]
-
-    var body: some View {
-        if sessions.isEmpty {
-            Section {
-                Text("Your runs and walks appear here once Strava saves them to Apple Health.").foregroundStyle(.secondary)
-            } footer: {
-                Text("In Strava: Settings > Manage Apps and Devices > Health, then turn on Send to Health.")
-            }
-        } else {
-            let weeks = TrainingMath.weeks(sessions, count: 8, now: .now) { $0.start }
-            Section("Distance each week") {
-                Chart {
-                    ForEach(weeks) { week in
-                        ForEach(ActivityKind.allCases) { kind in
-                            BarMark(x: .value("Week", week.start, unit: .weekOfYear), y: .value("km", km(week.value, kind)))
-                                .foregroundStyle(by: .value("Type", label(kind)))
-                        }
-                    }
-                }
-                .chartForegroundStyleScale(domain: kinds.map(label), range: kinds.map(Theme.color))
-                .chartYAxisLabel("km")
-                .frame(height: 190)
-                .padding(.vertical, 8)
-            }
-            Section("This week") {
-                let week = weeks.last?.value ?? []
-                ForEach(kinds) { kind in
-                    let mine = week.filter { $0.kind == kind }
-                    LabeledContent {
-                        Text("\(km(week, kind).kmText) km").monospacedDigit()
-                    } label: {
-                        Text(label(kind))
-                        let timed = mine.filter { $0.pace != nil }
-                        let distance = km(timed, kind)
-                        if distance > 0 { Text("Average \(TrainingMath.paceText(timed.reduce(0) { $0 + $1.seconds } / distance))") }
-                    }
-                }
-            }
-            Section("Activities") {
-                ForEach(sessions) { s in
-                    NavigationLink { SessionView(session: s) } label: { row(s) }
-                }
-            }
-        }
-    }
-
-    private var kinds: [ActivityKind] { [.running, .walking, .workouts].filter { kind in sessions.contains { $0.kind == kind } } }
-    private func label(_ kind: ActivityKind) -> String { kind == .workouts ? "Other" : kind.label }
-    private func km(_ all: [TrainingSession], _ kind: ActivityKind) -> Double {
-        all.reduce(0) { $0 + ($1.kind == kind ? $1.km ?? 0 : 0) }
-    }
-
-    private func row(_ s: TrainingSession) -> some View {
-        HStack(spacing: 12) {
-            RoundedRectangle(cornerRadius: 2).fill(Theme.color(s.kind)).frame(width: 4, height: 38)
-            LabeledContent {
-                Text(s.km.map { "\($0.kmText) km" } ?? TrainingMath.timeText(s.seconds)).monospacedDigit()
-            } label: {
-                Text(s.name)
-                Text(s.start.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
-                Text([TrainingMath.timeText(s.seconds), s.pace.map(TrainingMath.paceText)].compactMap { $0 }.joined(separator: ", "))
-            }
-        }
-    }
-}
-
 private struct LiftSections: View {
     let lifts: [Lift]
     let missing: [TrainingSession]
-    let startImport: () -> Void
 
     var body: some View {
         if lifts.isEmpty || !missing.isEmpty { importer }
@@ -171,14 +92,7 @@ private struct LiftSections: View {
     }
 
     private var importer: some View {
-        Section {
-            if !missing.isEmpty {
-                Text("\(missing.count) \(missing.count == 1 ? "workout" : "workouts") in Apple Health \(missing.count == 1 ? "has" : "have") no exercises here yet.")
-            }
-            Button("Import from Hevy", systemImage: "square.and.arrow.down", action: startImport)
-        } footer: {
-            Text(HevyFile.steps)
-        }
+        HevyImport(note: missing.isEmpty ? nil : "\(missing.count) \(missing.count == 1 ? "workout" : "workouts") in Apple Health \(missing.count == 1 ? "has" : "have") no exercises here yet.")
     }
 
     private func volume(_ all: [Lift]) -> Double { all.reduce(0) { $0 + $1.volume } }

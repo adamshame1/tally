@@ -43,13 +43,13 @@ open() {
 open Manual -checkAddFood YES -addFoodMode Manual
 open Describe -checkAddFood YES -addFoodMode Describe
 open Search -checkAddFood YES -addFoodMode Search
+open Scan -checkAddFood YES -addFoodMode Scan
 open weighin -checkWeighIn YES
-open cardio -checkScreen training -trainingPart "Runs & walks"
 open weights -checkScreen training -trainingPart Weights
 open summary -checkScreen training -trainingPart Summary
 open empty -checkScreen empty -trainingPart Weights
 open emptysummary -checkScreen empty -trainingPart Summary
-for screen in body session lift exercise weight reminder; do open $screen -checkScreen $screen; done
+for screen in progress body lift exercise weight reminder nutrition settings; do open $screen -checkScreen $screen; done
 if [ -n "$failed" ]; then
   find ~/Library/Logs/DiagnosticReports -name 'Tally*' -exec head -c 6000 {} \; || true
   exit 1

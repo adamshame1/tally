@@ -52,12 +52,19 @@ struct Training {
         check(LiftMath.bests(in: lifts) == [push.start: ["Row"]], "new best, but not the first time")
         check(LiftMath.names(in: lifts) == ["Row", "Plank"], "most often first")
 
+        let gains = LiftMath.gains(in: lifts)
+        check(gains.map(\.name) == ["Row"] && gains[0].first == 55 && gains[0].best == 64.5 && gains[0].added == 9.5, "weight added")
+
+        let day = { Date(timeIntervalSince1970: $0) }
+        check(HevyFile.newest([("workout_data.csv", day(1)), ("workout_data 2.csv", day(3)), ("Workouts.CSV", day(2)), ("measurement_data.csv", day(9)), ("workout.pdf", day(8))]) == "workout_data 2.csv", "newest export")
+        check(HevyFile.newest([("notes.csv", day(1))]) == nil, "no export in the folder")
+
         func session(_ from: Date, _ origin: WorkoutOrigin) -> TrainingSession {
-            TrainingSession(id: UUID(), name: "", kind: .walking, origin: origin, start: from, end: from.addingTimeInterval(1280), seconds: 1280, kcal: nil, meters: 1410)
+            TrainingSession(id: UUID(), name: "", kind: .walking, origin: origin, start: from, end: from.addingTimeInterval(1280), seconds: 1280, kcal: nil)
         }
         let imported = session(push.start.addingTimeInterval(36), .hevy), new = session(push.start.addingTimeInterval(90_000), .hevy)
         check(LiftMath.missing([imported, new, session(new.start, .strava)], from: lifts) == [new], "sessions not imported yet")
-        check(TrainingMath.paceText(imported.pace!) == "15:08 /km" && TrainingMath.timeText(1280) == "21m 20s" && TrainingMath.timeText(4680) == "1h 18m", "pace and time")
+        check(TrainingMath.timeText(1280) == "21m 20s" && TrainingMath.timeText(4680) == "1h 18m", "time")
         let weeks = TrainingMath.weeks(lifts, count: 4, now: push.start) { $0.start }
         check(weeks.count == 4 && weeks.last?.value == [push] && weeks.map(\.value.count).reduce(0, +) == 2, "weeks")
 

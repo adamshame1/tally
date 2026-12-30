@@ -1,6 +1,6 @@
 import Foundation
 
-/// One run, walk, ride or gym session from Apple Health.
+/// One workout from Apple Health.
 struct TrainingSession: Identifiable, Hashable {
     let id: UUID
     let name: String
@@ -11,12 +11,6 @@ struct TrainingSession: Identifiable, Hashable {
     /// Time spent moving, without pauses.
     let seconds: Double
     let kcal: Double?
-    let meters: Double?
-
-    var km: Double? { meters.flatMap { $0 > 0 ? $0 / 1000 : nil } }
-
-    /// Seconds per km. nil when the distance is too short to mean anything.
-    var pace: Double? { km.flatMap { $0 >= 0.05 && seconds > 0 ? seconds / $0 : nil } }
 }
 
 enum TrainingMath {
@@ -33,12 +27,6 @@ enum TrainingMath {
         return (0..<count).reversed().compactMap { back in
             calendar.date(byAdding: .weekOfYear, value: -back, to: current).map { Group(start: $0, value: grouped[$0] ?? []) }
         }
-    }
-
-    /// "5:07 /km"
-    static func paceText(_ secondsPerKm: Double) -> String {
-        let total = Int(secondsPerKm.rounded())
-        return "\(total / 60):\(String(format: "%02d", total % 60)) /km"
     }
 
     /// "21m 20s" or "1h 18m"

@@ -55,31 +55,22 @@ struct NutritionGoalView: View {
         .task { await health.loadUsualActive() }
     }
 }
-
-/// One nutrient against its goal.
+/// A nutrient against its goal, in the widget's colours.
 struct NutrientRow: View {
-    let label: String
-    let eaten: Double?
-    let goal: Double?
-    let isLimit: Bool
+    let bar: NutritionBar
 
     var body: some View {
-        if let goal, goal > 0 {
-            let amount = eaten ?? 0
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(label)
-                    Spacer()
-                    Text("\(amount.kcalText) of \(goal.kcalText) g").monospacedDigit()
-                }
-                ProgressView(value: min(1, amount / goal))
-                    .tint(isLimit && amount.rounded() > goal.rounded() ? Theme.eaten : Theme.movement)
-                Text(NutritionGoal.progress(amount, of: goal, isLimit: isLimit))
-                    .font(.subheadline).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(bar.label)
+                Spacer()
+                Text("\(bar.eaten.kcalText) of \(bar.goal.kcalText) g").monospacedDigit()
+                    .foregroundStyle(bar.isOver ? Color.red : Color.primary)
             }
-            .accessibilityElement(children: .combine)
-        } else {
-            LabeledContent(label) { Text(eaten.map { "\($0.kcalText) g" } ?? "–").monospacedDigit() }
+            ProgressView(value: bar.share).tint(bar.shown)
+            Text(NutritionGoal.progress(bar.eaten, of: bar.goal, isLimit: bar.isLimit))
+                .font(.subheadline).foregroundStyle(.secondary)
         }
+        .accessibilityElement(children: .combine)
     }
 }

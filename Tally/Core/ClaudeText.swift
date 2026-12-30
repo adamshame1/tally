@@ -19,6 +19,14 @@ enum ClaudeText {
         Example: TALLY | Chicken rice, 1 plate | 617 | 25 | 76 | 23 | 3
         """
 
+    /// For a Claude project that uses the connector.
+    static let connector = """
+        When I tell you what I ate, or show you a photo of it, work out the calories, protein, carbs, fat and sugar and save it \
+        right away with the log_food tool of my Adam connector. Don't ask first. Use one entry per food, with totals for the amount I ate. \
+        Assume normal Singapore portions unless I say otherwise. Then tell me what you logged. \
+        Don't log anything when I only ask a question about a food or plan a meal.
+        """
+
     static func foods(in text: String) -> [Food] {
         text.split(whereSeparator: \.isNewline).compactMap { line in
             var parts = line.split(separator: "|", omittingEmptySubsequences: false).map(clean)

@@ -29,7 +29,10 @@ struct TodayView: View {
                         Button("Add food", systemImage: "plus") { adding = true }
                     }
                 }
-                .refreshable { await health.load(last: day) }
+                .refreshable {
+                    await ClaudeInbox.shared.check(context: context)
+                    await health.load(last: day)
+                }
         }
         .sheet(isPresented: $adding, onDismiss: openWeighIn) {
             AddFoodView(day: day)
@@ -159,6 +162,7 @@ private struct DayList: View {
                 VStack(alignment: .leading, spacing: 8) {
                     if let message = health.message { Text(message) }
                     if let problem = backups.problem { Text(problem) }
+                    if let claude = ClaudeInbox.shared.problem ?? ClaudeInbox.shared.news { Text(claude) }
                 }
             }
 
@@ -173,9 +177,13 @@ private struct DayList: View {
             Section {
                 let total = Macros.total(foods.map(\.macros))
                 if let goal = profile.value.nutritionGoal {
+                    let bars = NutritionBar.all(kcal: 0, target: nil, eaten: total, goal: goal)
                     ForEach(Macros.fields, id: \.label) { field in
-                        NutrientRow(label: field.label, eaten: total[keyPath: field.path], goal: goal[keyPath: field.path],
-                                    isLimit: field.path == \.sugar)
+                        if let bar = bars.first(where: { $0.label == field.label }) {
+                            NutrientRow(bar: bar)
+                        } else {
+                            LabeledContent(field.label) { Text(total[keyPath: field.path].map { "\($0.kcalText) g" } ?? "–").monospacedDigit() }
+                        }
                     }
                 } else if !foods.isEmpty {
                     MacroTotals(macros: total)

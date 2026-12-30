@@ -55,6 +55,8 @@ struct Backup: Codable, Equatable {
     var appearance: String?
     /// Sessions imported from Hevy. Missing in backups made before the Training tab.
     var lifts: [Lift]?
+    /// Products typed in from their label. Missing in older backups.
+    var products: [PackagedFood]?
 
     func encoded() throws -> Data {
         let encoder = PropertyListEncoder()

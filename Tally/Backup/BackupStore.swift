@@ -26,6 +26,8 @@ enum BackupStore {
         backup.appearance = saved.string(forKey: Prefs.appearance)
         let lifts = LiftStore.saved()
         backup.lifts = lifts.isEmpty ? nil : lifts
+        let products = OwnFoods.saved()
+        backup.products = products.isEmpty ? nil : products
         return backup
     }
 
@@ -78,6 +80,8 @@ enum BackupStore {
         // What's already here wins, as with weigh-ins.
         let known = LiftStore.shared.lifts
         if let lifts = backup.lifts { try LiftStore.shared.add(LiftMath.merged(lifts, with: known)) }
+
+        if let products = backup.products { try OwnFoods.shared.add(products.filter { OwnFoods.shared.food($0.id) == nil }) }
 
         return "Added \(Backup.summary(foods: missing.count, photos: photos.count, weights: weights)). "
             + "The backup contains \(Backup.summary(foods: backup.foods.count, photos: backup.photos.count, weights: backup.weights.count))."

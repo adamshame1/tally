@@ -1,42 +1,5 @@
 import Charts
-import CoreLocation
-import MapKit
 import SwiftUI
-
-/// A run or walk, with its map when Strava saved the route.
-struct SessionView: View {
-    let session: TrainingSession
-    @Environment(HealthStore.self) private var health
-    @State private var route: [[CLLocationCoordinate2D]] = []
-
-    var body: some View {
-        List {
-            if !route.isEmpty {
-                Section {
-                    Map(interactionModes: [.pan, .zoom]) {
-                        ForEach(route.indices, id: \.self) { i in
-                            MapPolyline(coordinates: route[i]).stroke(Theme.eaten, style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
-                        }
-                    }
-                    .frame(height: 300)
-                    .listRowInsets(EdgeInsets())
-                    .accessibilityLabel("Route map")
-                }
-            }
-            Section {
-                if let km = session.km { LabeledContent("Distance", value: "\(km.kmText) km") }
-                if let pace = session.pace { LabeledContent("Pace", value: TrainingMath.paceText(pace)) }
-                LabeledContent("Time", value: TrainingMath.timeText(session.seconds))
-                if let kcal = session.kcal { LabeledContent("Calories", value: "\(kcal.kcalText) kcal") }
-                LabeledContent("Started", value: session.start.formatted(date: .abbreviated, time: .shortened))
-                LabeledContent("From", value: session.origin.label)
-            }
-        }
-        .navigationTitle(session.name)
-        .navigationBarTitleDisplayMode(.inline)
-        .task { if route.isEmpty { route = await health.route(of: session.id) } }
-    }
-}
 
 /// A weight training session, set by set.
 struct LiftView: View {
@@ -100,19 +63,7 @@ struct ExerciseView: View {
         List {
             Section {
                 if points.count > 1 {
-                    let values = points.map { value($0, weighted) }
-                    let low = values.min() ?? 0, high = values.max() ?? 0
-                    let room = max(1, (high - low) * 0.15)
-                    Chart(points) { p in
-                        LineMark(x: .value("Day", p.day), y: .value(weighted ? "kg" : "Reps", value(p, weighted)))
-                            .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                        PointMark(x: .value("Day", p.day), y: .value(weighted ? "kg" : "Reps", value(p, weighted)))
-                    }
-                    .foregroundStyle(Theme.workout)
-                    .chartYScale(domain: max(0, low - room)...(high + room))
-                    .chartYAxisLabel(weighted ? "kg" : "reps")
-                    .frame(height: 220)
-                    .padding(.vertical, 8)
+                    ExerciseChart(points: points).frame(height: 220).padding(.vertical, 8)
                 } else {
                     Text("A chart appears after you've done this twice.").foregroundStyle(.secondary)
                 }
@@ -130,6 +81,26 @@ struct ExerciseView: View {
         }
         .navigationTitle(name)
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// The heaviest set each time, or the most reps for exercises without weights.
+struct ExerciseChart: View {
+    let points: [ExercisePoint]
+
+    var body: some View {
+        let weighted = points.contains { $0.kg != nil }
+        let values = points.map { value($0, weighted) }
+        let low = values.min() ?? 0, high = values.max() ?? 0
+        let room = max(1, (high - low) * 0.15)
+        Chart(points) { p in
+            LineMark(x: .value("Day", p.day), y: .value(weighted ? "kg" : "Reps", value(p, weighted)))
+                .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
+            PointMark(x: .value("Day", p.day), y: .value(weighted ? "kg" : "Reps", value(p, weighted)))
+        }
+        .foregroundStyle(Theme.workout)
+        .chartYScale(domain: max(0, low - room)...(high + room))
+        .chartYAxisLabel(weighted ? "kg" : "reps")
     }
 
     private func value(_ p: ExercisePoint, _ weighted: Bool) -> Double { weighted ? p.kg ?? 0 : Double(p.reps) }

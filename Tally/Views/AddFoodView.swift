@@ -2,7 +2,7 @@ import SwiftData
 import SwiftUI
 
 /// A food waiting to be checked before it's saved.
-private struct Draft: Identifiable {
+struct Draft: Identifiable {
     let id = UUID()
     var name: String
     /// Calories for one of whatever `quantity` counts.
@@ -23,7 +23,7 @@ private struct Draft: Identifiable {
 
 struct AddFoodView: View {
     private enum Mode: String, CaseIterable, Identifiable {
-        case manual = "Manual", describe = "Describe", search = "Search"
+        case manual = "Manual", describe = "Describe", search = "Search", scan = "Scan"
         var id: String { rawValue }
     }
 
@@ -67,6 +67,7 @@ struct AddFoodView: View {
                 switch mode {
                 case .describe: DescribeSection { drafts += $0 }
                 case .search: SearchSection { drafts.append($0) }
+                case .scan: ScanSection { drafts.append($0) }
                 case .manual:
                     ManualSection(draft: $typed, addAnother: listTyped)
                     if drafts.isEmpty { Section { timePicker } }
@@ -290,7 +291,7 @@ private struct SearchSection: View {
             TextField("Food or brand", text: $text)
                 .submitLabel(.search)
                 .onSubmit { Task { await search() } }
-            Button(searching ? "Searching…" : "Search packaged foods") { Task { await search() } }
+            Button(searching ? "Searching…" : "Search more foods online") { Task { await search() } }
                 .disabled(searching || text.trimmingCharacters(in: .whitespaces).isEmpty)
         } footer: {
             if let message { Text(message) }
@@ -315,18 +316,16 @@ private struct SearchSection: View {
             }
         }
 
-        if !packaged.isEmpty {
-            Section("Packaged foods") {
-                ForEach(packaged) { f in
-                    let grams = f.servingGrams ?? 100
-                    let portion = "\(grams.kcalText) g"
-                    row(f.name, f.brand.isEmpty ? portion : "\(f.brand), \(portion)", f.kcalPer100g * grams / 100) {
-                        Draft(name: f.name, kcalEach: f.kcalPer100g * grams / 100, macrosEach: f.macrosPer100g * (grams / 100),
-                              note: "Per \(portion), Open Food Facts")
-                    }
-                }
-            }
-        }
+        let words = text.lowercased().split(separator: " ")
+        let own = words.isEmpty ? [] : OwnFoods.shared.all.filter { f in words.allSatisfy { "\(f.brand) \(f.name)".lowercased().contains($0) } }
+        let shops = own + FoodList.search(text).filter { f in !own.contains { $0.id == f.id } }
+        if !shops.isEmpty { Section("Sold in Singapore and Malaysia") { ForEach(shops, content: product) } }
+        if !packaged.isEmpty { Section("Found online") { ForEach(packaged, content: product) } }
+    }
+
+    private func product(_ f: PackagedFood) -> some View {
+        let draft = Draft(f)
+        return row(f.name, f.brand.isEmpty ? f.portion : "\(f.brand), \(f.portion)", draft.kcalEach ?? 0) { draft }
     }
 
     /// Foods logged before nutrients existed borrow them from the built-in list.

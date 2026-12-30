@@ -24,7 +24,6 @@ struct CheckScreen: View {
         Group {
             if !ready { ProgressView() } else {
                 switch name {
-                case "session": NavigationStack { SessionView(session: health.sessions[0]) }
                 case "lift": NavigationStack { LiftView(lift: LiftStore.shared.lifts.last!, bests: ["Seated Row (Machine)"]) }
                 case "exercise":
                     NavigationStack {
@@ -44,6 +43,13 @@ struct CheckScreen: View {
                             return "\($0.content.title)\n\(trigger?.nextTriggerDate()?.formatted() ?? "Never"), repeats: \(trigger?.repeats == true)"
                         }.joined(separator: "\n\n")
                     }
+                case "progress": NavigationStack { List { ProgressSections(lifts: LiftStore.shared.lifts) } }
+                case "settings": Form { ClaudeSection() }
+                case "nutrition":
+                    // The numbers from the widget, to compare the colours.
+                    List {
+                        ForEach(NutritionBar.all(kcal: 0, target: nil, eaten: Macros(156, 170, 62, 60), goal: Macros(140, 250, 50, 40))) { NutrientRow(bar: $0) }
+                    }
                 case "body": NavigationStack { List { BodySections(lifts: LiftStore.shared.lifts) } }
                 default: TrainingView()
                 }
@@ -61,17 +67,9 @@ struct CheckScreen: View {
 
     private static func day(_ back: Int) -> Date { Calendar.current.date(byAdding: .day, value: -back, to: .now)! }
 
-    private static let sessions: [TrainingSession] = (0..<24).map { n in
-        let kind: ActivityKind = n % 7 == 6 ? .workouts : n % 3 == 1 ? .running : .walking
-        let km = kind == .running ? 3.0 + Double(n % 4) : 1.41 + Double(n % 3)
-        let seconds = km * (kind == .running ? 372 : 907)
-        let start = day(n * 2)
-        return TrainingSession(id: UUID(), name: kind == .running ? "Run" : kind == .walking ? "Walk" : "Ride", kind: kind, origin: .strava,
-                               start: start, end: start.addingTimeInterval(seconds), seconds: seconds, kcal: km * 60, meters: km * 1000)
-    }
-        // One gym session that hasn't been imported.
-        + [TrainingSession(id: UUID(), name: "Strength training", kind: .workouts, origin: .hevy, start: day(0), end: day(0).addingTimeInterval(3600),
-                           seconds: 3600, kcal: 300, meters: nil)]
+    /// One gym session that hasn't been imported.
+    private static let sessions = [TrainingSession(id: UUID(), name: "Strength training", kind: .workouts, origin: .hevy, start: day(0),
+                                                   end: day(0).addingTimeInterval(3600), seconds: 3600, kcal: 300)]
 
     private static let lifts: [Lift] = (0..<14).reversed().map { n in
         let up = Double(14 - n)

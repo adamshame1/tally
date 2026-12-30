@@ -77,6 +77,25 @@ enum LiftMath {
         return counts.keys.sorted { (counts[$1]!, $0) < (counts[$0]!, $1) }
     }
 
+    /// An exercise with weights, from its first session to its heaviest.
+    struct Gain: Identifiable {
+        let name: String
+        let points: [ExercisePoint]
+        let first: Double
+        let best: Double
+        var added: Double { best - first }
+        var id: String { name }
+    }
+
+    /// Exercises done with weights in at least two sessions, the ones done most often first.
+    static func gains(in lifts: [Lift]) -> [Gain] {
+        names(in: lifts).compactMap { name in
+            let points = history(of: name, in: lifts).filter { $0.kg != nil }
+            guard points.count > 1, let first = points.first?.kg, let best = points.compactMap(\.kg).max() else { return nil }
+            return Gain(name: name, points: points, first: first, best: best)
+        }
+    }
+
     /// Sessions under the day they started, newest first. `limit` keeps only that many sessions.
     static func days(_ lifts: [Lift], limit: Int? = nil, calendar: Calendar = .current) -> [TrainingMath.Group<[Lift]>] {
         let newest = lifts.sorted { $0.start > $1.start }.prefix(limit ?? lifts.count)
@@ -97,8 +116,14 @@ enum LiftMath {
 enum HevyFile {
     static let steps = """
         In Hevy: Profile > Settings > Export & Import Data > Export Data > Export Workouts, and save the file to Files. \
-        Then choose it here. The file has every workout, and importing again only adds what's new.
+        Then tap Import. The first time, show the app which folder you save it in. After that it finds the newest file by itself.
         """
+
+    /// The newest export in a folder. Files adds a number when the name is taken, as in "workout_data 2.csv".
+    static func newest(_ files: [(name: String, saved: Date)]) -> String? {
+        files.filter { $0.name.lowercased().hasPrefix("workout") && $0.name.lowercased().hasSuffix(".csv") }
+            .max { ($0.saved, $0.name) < ($1.saved, $1.name) }?.name
+    }
 
     enum Problem: LocalizedError {
         case notHevy, unreadableDates

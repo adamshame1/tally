@@ -3,7 +3,6 @@ import SwiftUI
 /// Hevy workouts added up, and the muscles trained.
 struct SummarySections: View {
     let lifts: [Lift]
-    let startImport: () -> Void
     @AppStorage("summaryDays") private var days = 30
 
     var body: some View {
@@ -13,10 +12,8 @@ struct SummarySections: View {
                     Text("See which muscles you train").font(.headline)
                     Text("Import your Hevy workouts to get your totals, a muscle chart and the body map.").foregroundStyle(.secondary)
                 }
-                Button("Import from Hevy", systemImage: "square.and.arrow.down", action: startImport)
-            } footer: {
-                Text(HevyFile.steps)
             }
+            HevyImport(note: nil)
         } else {
             let (now, before) = MuscleMath.periods(days: days, now: .now)
             let current = MuscleMath.totals(lifts, in: now), previous = MuscleMath.totals(lifts, in: before)
@@ -38,6 +35,8 @@ struct SummarySections: View {
             } footer: {
                 if current.workouts > 0 { Text("Arrows compare with the \(days) days before.") }
             }
+
+            ProgressSections(lifts: lifts)
 
             Section("Muscle distribution") {
                 let a = MuscleMath.areas(MuscleMath.sets(in: lifts.filter { now.contains($0.start) }))
@@ -83,6 +82,54 @@ struct SummarySections: View {
     private struct Tight: LabelStyle {
         func makeBody(configuration: Configuration) -> some View {
             HStack(spacing: 4) { configuration.icon; configuration.title }
+        }
+    }
+}
+
+/// How much heavier each exercise has become since the first time.
+struct ProgressSections: View {
+    let lifts: [Lift]
+    @AppStorage("progressExercise") private var chosen = ""
+
+    var body: some View {
+        let gains = LiftMath.gains(in: lifts)
+        if let gain = gains.first(where: { $0.name == chosen }) ?? gains.first {
+            Section {
+                Picker("Exercise", selection: Binding(get: { gain.name }, set: { chosen = $0 })) {
+                    ForEach(gains) { Text($0.name).tag($0.name) }
+                }
+                .pickerStyle(.navigationLink)
+                ExerciseChart(points: gain.points).frame(height: 200).padding(.vertical, 8)
+                LabeledContent("Started at", value: "\(gain.first.kgText) kg")
+                LabeledContent("Heaviest", value: "\(gain.best.kgText) kg")
+            } header: {
+                Text("Weight progress")
+            } footer: {
+                Text("The heaviest set of each workout, leaving out warm-ups.")
+            }
+
+            let up = gains.filter { $0.added > 0 }.sorted { ($0.added, $1.name) > ($1.added, $0.name) }
+            if !up.isEmpty {
+                Section("Biggest increases") {
+                    ForEach(up.prefix(5)) { row($0) }
+                    if up.count > 5 {
+                        NavigationLink("All \(up.count) exercises") {
+                            List(up) { row($0) }.navigationTitle("Increases").navigationBarTitleDisplayMode(.inline)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func row(_ gain: LiftMath.Gain) -> some View {
+        NavigationLink { ExerciseView(name: gain.name, points: gain.points) } label: {
+            LabeledContent {
+                Text("+\(gain.added.kgText) kg").monospacedDigit().foregroundStyle(Theme.movement)
+            } label: {
+                Text(gain.name)
+                Text("\(gain.first.kgText) to \(gain.best.kgText) kg")
+            }
         }
     }
 }

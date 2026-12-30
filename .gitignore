@@ -9,3 +9,6 @@ Payload/
 *.p12
 Tally auto *.plist
 Tally backup *.plist
+node_modules/
+.wrangler/
+package-lock.json

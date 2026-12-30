@@ -98,9 +98,17 @@ private struct RootView: View {
             page = .day
             weighIn = true
         }
-        .task { await backups.run(context: context, profile: profile.value) }
+        .task {
+            await ClaudeInbox.shared.check(context: context)
+            await backups.run(context: context, profile: profile.value)
+        }
         .onChange(of: phase) { _, new in
-            if new == .active { Task { await backups.run(context: context, profile: profile.value) } }
+            if new == .active {
+                Task {
+                    await ClaudeInbox.shared.check(context: context)
+                    await backups.run(context: context, profile: profile.value)
+                }
+            }
             // Leaving the app is the last moment before the widget can be seen.
             if new == .background { updateWidget() }
         }

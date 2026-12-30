@@ -32,13 +32,18 @@ jobs:
       - name: Nutrition goals
         run: |
           swiftc -swift-version 5 -parse-as-library -o "$RUNNER_TEMP/goals" Checks/goals.swift Tally/Core/NutritionGoal.swift \
-            Tally/Backup/Backup.swift Tally/Training/Lifts.swift Shared/TrainingSession.swift Shared/Macros.swift Shared/WeightPlan.swift Shared/EnergyMath.swift
+            Tally/Backup/Backup.swift Tally/Food/PackagedFood.swift Tally/Training/Lifts.swift Shared/TrainingSession.swift Shared/Macros.swift Shared/WeightPlan.swift Shared/EnergyMath.swift
           "$RUNNER_TEMP/goals"
       - name: Hevy import and training progress
         run: |
-          swiftc -swift-version 5 -parse-as-library -o "$RUNNER_TEMP/training" Checks/training.swift Tally/Backup/Backup.swift \
+          swiftc -swift-version 5 -parse-as-library -o "$RUNNER_TEMP/training" Checks/training.swift Tally/Backup/Backup.swift Tally/Food/PackagedFood.swift \
             Tally/Training/Muscles.swift Tally/Training/Lifts.swift Shared/TrainingSession.swift Shared/Macros.swift Shared/WeightPlan.swift Shared/EnergyMath.swift
           "$RUNNER_TEMP/training"
+      - name: Barcodes, food list and Claude connector
+        run: |
+          swiftc -swift-version 5 -parse-as-library -o "$RUNNER_TEMP/foods" Checks/foods.swift Tally/Food/PackagedFood.swift Tally/Food/OpenFoodFacts.swift \
+            Tally/Core/ClaudeMail.swift Shared/Macros.swift
+          "$RUNNER_TEMP/foods" Tally/Food/foods.tsv
       - name: Build the app
         run: |
           xcodebuild -version
@@ -77,7 +82,7 @@ jobs:
           xcodebuild -version
       - name: Draw the walking and nutrition widgets
         run: |
-          swiftc -swift-version 5 -parse-as-library -o draw Checks/widget.swift TallyWidget/TrailViews.swift TallyWidget/NutritionViews.swift Shared/Macros.swift \
+          swiftc -swift-version 5 -parse-as-library -o draw Checks/widget.swift TallyWidget/TrailViews.swift TallyWidget/NutritionViews.swift Shared/NutritionBar.swift Shared/Macros.swift \
             Shared/Companion.swift Shared/CompanionView.swift Shared/SnailArt.swift
           ./draw widget.png
           # In the log as text, to look at without downloading anything.
@@ -107,3 +112,16 @@ jobs:
           name: Tally-for-SideStore
           path: Tally.ipa
           if-no-files-found: error
+  connector:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Claude connector
+        working-directory: Connector
+        run: |
+          npm install --no-audit --no-fund
+          npm install --no-save --no-audit --no-fund @modelcontextprotocol/sdk
+          npx wrangler dev --port 8799 &
+          curl -sf --retry 30 --retry-delay 1 --retry-all-errors -o /dev/null http://localhost:8799
+          node check.mjs http://localhost:8799

@@ -44,8 +44,9 @@ Nutrition goals, a small square with today's calories and nutrients against your
 
 ## Training
 
-The Training tab shows runs, walks and rides from Apple Health with distance, pace and route, and weight training with exercises and sets.
-Apple Health can't store sets, so those come from Hevy's Export Workouts file: import it in the tab, or share it to the app.
+The Training tab shows weight training with exercises and sets, and how much heavier each exercise has become.
+Apple Health can't store sets, so those come from Hevy's Export Workouts file. Choose the folder you save it in once; after that,
+Import from Hevy finds the newest file there. Sharing the file to the app works too.
 The Summary part adds up the Hevy workouts, and shows which muscles you trained, from the exercise names (`Tally/Training/Muscles.swift`).
 Importing again adds what's new. The sessions are kept in `lifts.json` in the app and are part of every backup.
 
@@ -72,7 +73,17 @@ have none until you add them. Where the built-in figures come from is noted in `
 Day > Set nutrition goals takes a daily amount for calories and each nutrient, or suggests them from your weight and calories.
 The rules are in `Tally/Core/NutritionGoal.swift`. A typed calorie goal replaces the one from Weight goal.
 
+## Barcodes and packaged foods
+
+Add food > Scan finds a product by its barcode: first the ones you typed in yourself, then the list in the app, then Open Food Facts online.
+A product nobody has listed is filled in once from its label and kept in `products.json` and every backup.
+The list in the app, `Tally/Food/foods.tsv`, holds foods sold in Singapore and Malaysia. `Data/make-foods.py` makes it from
+[Open Food Facts](https://world.openfoodfacts.org), and like that database it is under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
+
 ## Log food with Claude
+
+The easiest way is the connector: Claude saves what you ate straight to the app. See [Connector](Connector/README.md). Without it:
+
 
 Settings > Claude > Copy instructions for Claude, then either:
 

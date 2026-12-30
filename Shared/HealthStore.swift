@@ -1,4 +1,3 @@
-import CoreLocation
 import Foundation
 import HealthKit
 import Observation
@@ -49,7 +48,6 @@ final class HealthStore {
 
     private var readTypes: Set<HKObjectType> {
         [energy, stepCount, mass, height, HKObjectType.workoutType(),
-         HKQuantityType(.distanceWalkingRunning), HKQuantityType(.distanceCycling), HKSeriesType.workoutRoute(),
          HKCharacteristicType(.dateOfBirth), HKCharacteristicType(.biologicalSex)]
     }
 
@@ -217,34 +215,8 @@ final class HealthStore {
         sessions = EnergyMath.uniqueWorkouts(found.map { record($0, samples: []) }).reversed().compactMap { r in
             guard let w = byID[r.id] else { return nil }
             return TrainingSession(id: r.id, name: r.name, kind: r.kind, origin: r.origin, start: r.start, end: r.end,
-                                   seconds: w.duration, kcal: r.kcal, meters: meters(w))
+                                   seconds: w.duration, kcal: r.kcal)
         }
-    }
-
-    private func meters(_ w: HKWorkout) -> Double? {
-        let type = HKQuantityType(w.workoutActivityType == .cycling ? .distanceCycling : .distanceWalkingRunning)
-        // Some apps save only a total.
-        return (w.statistics(for: type)?.sumQuantity() ?? w.totalDistance)?.doubleValue(for: .meter())
-    }
-
-    /// The path of a run or walk, in pieces if it was paused. Empty when the app didn't save one.
-    func route(of id: UUID) async -> [[CLLocationCoordinate2D]] {
-        guard let workout = try? await HKSampleQueryDescriptor(
-            predicates: [.workout(HKQuery.predicateForObject(with: id))], sortDescriptors: [], limit: 1
-        ).result(for: store).first,
-        let routes = try? await HKSampleQueryDescriptor(
-            predicates: [.sample(type: HKSeriesType.workoutRoute(), predicate: HKQuery.predicateForObjects(from: workout))],
-            sortDescriptors: [SortDescriptor(\.startDate)]
-        ).result(for: store) else { return [] }
-        var out: [[CLLocationCoordinate2D]] = []
-        for case let route as HKWorkoutRoute in routes {
-            var path: [CLLocationCoordinate2D] = []
-            do {
-                for try await place in HKWorkoutRouteQueryDescriptor(route).results(for: store) { path.append(place.coordinate) }
-            } catch { continue }
-            if path.count > 1 { out.append(path) }
-        }
-        return out
     }
 
     #if DEBUG
