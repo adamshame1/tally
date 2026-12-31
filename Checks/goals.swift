@@ -52,7 +52,8 @@ struct Goals {
         for goal in [1000, 8000, 10_000, 19_500, 20_000, 40_000] {
             let needed = Home.allCases.map { $0.stepsNeeded(goal: goal) }
             guard needed == needed.sorted(), Set(needed).count == needed.count, Home.reached(with: goal, goal: goal) == .castle,
-                  Home.distance(needed.last! / 2, goal: goal) == 0.5 else { print("FAILED: homes for \(goal)"); exit(1) }
+                  needed.enumerated().allSatisfy({ abs(Home.distance($0.element, goal: goal) - Double($0.offset) / 6) < 0.001 }),
+                  Home.distance(needed.last! * 2, goal: goal) == 1 else { print("FAILED: homes for \(goal)"); exit(1) }
         }
         guard Home.reached(with: 19_999, goal: 8000) == .castle, Home.reached(with: 20_000, goal: 8000) == .earth else { print("FAILED: Earth"); exit(1) }
         print("nutrition goals: all checks passed")

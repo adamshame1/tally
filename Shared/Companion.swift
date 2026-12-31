@@ -28,9 +28,13 @@ enum Home: Int, CaseIterable, Identifiable {
         return Int((share * Double(goal)).rounded())
     }
 
-    /// 0...1 of the way from no steps to the Earth, so equal distances are equal steps.
+    /// 0...1 of the way along the trail. Equal lengths are equal steps up to the goal; the longer walk
+    /// from there to the Earth gets as much room as one home, so every home is equally far from the next.
     static func distance(_ steps: Int, goal: Int) -> Double {
-        min(1, max(0, Double(steps) / Double(max(1, Home.earth.stepsNeeded(goal: goal)))))
+        let goal = max(goal, 1), castle = 5.0 / 6
+        if steps <= goal { return max(0, Double(steps) / Double(goal)) * castle }
+        let extra = Double(steps - goal) / Double(max(1, Home.earth.stepsNeeded(goal: goal) - goal))
+        return castle + min(1, extra) * (1 - castle)
     }
 
     var name: String {

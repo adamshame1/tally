@@ -23,7 +23,7 @@ struct Walk {
     var spoken: String { "\(name): \(steps.formatted()) of \(goal.formatted()) steps. \(ahead)." }
 }
 
-/// The whole day's walk up to the Earth, with a mark at each home. Equal lengths are equal steps.
+/// The whole day's walk up to the Earth, with a mark at each home.
 struct StepTrack: View {
     let steps: Int
     let goal: Int
@@ -84,7 +84,7 @@ struct TrailLock: View {
     }
 }
 
-/// The snail on a trail to the Earth, with each home as far along as the steps it needs.
+/// The snail on a trail to the Earth, with a picture at each home.
 struct TrailMedium: View {
     let walk: Walk
 
@@ -110,22 +110,17 @@ struct TrailMedium: View {
         let snail = min(ground / 0.875, size.width * 0.28)
         let nose = snail * 0.92
         func x(_ steps: Int) -> Double { nose + Home.distance(steps, goal: walk.goal) * (size.width - nose - row / 2) }
-        // The homes up to the castle are evenly spaced. With a small goal they're too close for a picture each.
-        let gap = x(Home.tent.stepsNeeded(goal: walk.goal)) - x(0)
-        let icon = min(row, max(14, gap - 1))
-        let homes = Home.allCases.filter { $0 == .earth || $0 == .castle || ($0 != .shell && gap >= 12) }
 
         return ZStack(alignment: .topLeading) {
             Capsule().fill(Color.primary.opacity(0.16)).frame(height: bar).offset(y: ground)
             Capsule().fill(Theme.steps).frame(width: walk.distance < 1 ? x(walk.steps) : size.width, height: bar).offset(y: ground)
-            ForEach(homes) { home in
+            ForEach(Home.allCases.dropFirst()) { home in
                 let reached = home.rawValue <= walk.home.rawValue
-                let side = home == .earth ? row : icon
                 HomeIcon(home: home)
-                    .frame(width: side, height: side)
+                    .frame(width: row, height: row)
                     .grayscale(reached ? 0 : 1)
                     .opacity(reached ? 1 : 0.5)
-                    .offset(x: x(home.stepsNeeded(goal: walk.goal)) - side / 2, y: size.height - row)
+                    .offset(x: x(home.stepsNeeded(goal: walk.goal)) - row / 2, y: size.height - row)
             }
             CompanionView(home: walk.home, mood: walk.mood)
                 .frame(width: snail, height: snail)
