@@ -13,7 +13,7 @@ struct TallyWidgets: WidgetBundle {
 struct TallyWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "TallyWidget", provider: Provider()) { entry in
-            WidgetView(entry: entry).containerBackground(.background, for: .widget)
+            WidgetView(entry: entry).containerBackground(for: .widget) { Backdrop() }
         }
         .configurationDisplayName("Tally")
         .description("Today's steps, calories and your companion.")
@@ -121,14 +121,14 @@ struct WidgetView: View {
         VStack(spacing: 4) {
             CompanionView(home: today.home, mood: today.mood)
             Text("\(today.steps.formatted()) steps").font(.headline).monospacedDigit().minimumScaleFactor(0.7).lineLimit(1)
-            ProgressView(value: share(today)).tint(Theme.steps)
+            StepTrack(steps: today.steps, goal: today.stepGoal)
         }
         .frame(maxWidth: .infinity)
     }
 
     private func total(_ title: String, _ kcal: Double, _ color: Color) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(title).font(.caption).foregroundStyle(.primary.opacity(0.7))
             Text("\(kcal.kcalText) kcal")
                 .font(.title3.weight(.semibold)).fontWidth(.condensed).monospacedDigit()
                 .foregroundStyle(color).minimumScaleFactor(0.7).lineLimit(1)

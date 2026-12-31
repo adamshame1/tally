@@ -39,7 +39,7 @@ struct WalkView: View {
                 } header: {
                     Text("Today's homes")
                 } footer: {
-                    Text("\(name) starts each day in the shell and reaches the castle at your daily goal.")
+                    Text("\(name) starts each day in the shell, reaches the castle at your daily goal, and carries the Earth at \(Home.earth.stepsNeeded(goal: goal).formatted()) steps.")
                 }
 
                 Section("Last 14 days") { chart }

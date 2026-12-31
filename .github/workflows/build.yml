@@ -31,7 +31,7 @@ jobs:
           ./new "$RUNNER_TEMP/food.store"
       - name: Nutrition goals
         run: |
-          swiftc -swift-version 5 -parse-as-library -o "$RUNNER_TEMP/goals" Checks/goals.swift Tally/Core/NutritionGoal.swift \
+          swiftc -swift-version 5 -parse-as-library -o "$RUNNER_TEMP/goals" Checks/goals.swift Shared/Companion.swift Tally/Core/NutritionGoal.swift \
             Tally/Backup/Backup.swift Tally/Food/PackagedFood.swift Tally/Training/Lifts.swift Shared/TrainingSession.swift Shared/Macros.swift Shared/WeightPlan.swift Shared/EnergyMath.swift
           "$RUNNER_TEMP/goals"
       - name: Hevy import and training progress
@@ -82,7 +82,7 @@ jobs:
           xcodebuild -version
       - name: Draw the walking and nutrition widgets
         run: |
-          swiftc -swift-version 5 -parse-as-library -o draw Checks/widget.swift TallyWidget/TrailViews.swift TallyWidget/NutritionViews.swift Shared/NutritionBar.swift Shared/Macros.swift \
+          swiftc -swift-version 5 -parse-as-library -o draw Checks/widget.swift TallyWidget/TrailViews.swift TallyWidget/Backdrop.swift TallyWidget/NutritionViews.swift Shared/NutritionBar.swift Shared/Macros.swift \
             Shared/Companion.swift Shared/CompanionView.swift Shared/SnailArt.swift
           ./draw widget.png
           # In the log as text, to look at without downloading anything.
@@ -102,9 +102,8 @@ jobs:
       - name: Build and pack for SideStore
         run: |
           set -o pipefail
-          # Its own name, so it can't be mixed up with a copy installed from Xcode.
           xcodebuild -project Tally.xcodeproj -scheme Tally -configuration Release -derivedDataPath out \
-            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO "INFOPLIST_KEY_CFBundleDisplayName=Adam" build \
+            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO "INFOPLIST_KEY_CFBundleDisplayName=Tally" build \
             | xcbeautify --renderer github-actions
           Checks/package.sh out/Build/Products/Release-iphoneos/Tally.app "$PWD/Tally.ipa"
       - uses: actions/upload-artifact@v4

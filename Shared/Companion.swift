@@ -2,12 +2,15 @@ import Foundation
 
 /// The snail's home. It starts each day in its shell and upgrades as that day's steps add up.
 enum Home: Int, CaseIterable, Identifiable {
-    case shell, tent, cottage, townhouse, lighthouse, castle
+    case shell, tent, cottage, townhouse, lighthouse, castle, earth
 
     var id: Int { rawValue }
 
+    /// Steps for the Earth, whatever the daily goal is.
+    static let earthSteps = 20_000
+
     /// The share of the daily goal each home needs. Change these to make upgrades come sooner or later.
-    var share: Double {
+    private var share: Double {
         switch self {
         case .shell: return 0
         case .tent: return 0.2
@@ -15,10 +18,20 @@ enum Home: Int, CaseIterable, Identifiable {
         case .townhouse: return 0.6
         case .lighthouse: return 0.8
         case .castle: return 1
+        case .earth: return 1.25
         }
     }
 
-    func stepsNeeded(goal: Int) -> Int { Int((share * Double(goal)).rounded()) }
+    func stepsNeeded(goal: Int) -> Int {
+        // The Earth always comes after the castle, so a goal of 20,000 or more moves it further.
+        if self == .earth, goal < Self.earthSteps { return Self.earthSteps }
+        return Int((share * Double(goal)).rounded())
+    }
+
+    /// 0...1 of the way from no steps to the Earth, so equal distances are equal steps.
+    static func distance(_ steps: Int, goal: Int) -> Double {
+        min(1, max(0, Double(steps) / Double(max(1, Home.earth.stepsNeeded(goal: goal)))))
+    }
 
     var name: String {
         switch self {
@@ -28,6 +41,7 @@ enum Home: Int, CaseIterable, Identifiable {
         case .townhouse: return "Townhouse"
         case .lighthouse: return "Lighthouse"
         case .castle: return "Castle"
+        case .earth: return "Earth"
         }
     }
 

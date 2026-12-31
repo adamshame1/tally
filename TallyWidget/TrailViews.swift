@@ -14,13 +14,39 @@ struct Walk {
 
     var home: Home { Home.reached(with: steps, goal: goal) }
     var mood: Mood { Mood(steps: steps, goal: goal) }
-    var share: Double { min(1, Double(steps) / Double(goal)) }
+    var distance: Double { Home.distance(steps, goal: goal) }
     /// "860 to Cottage"
     var ahead: String {
-        guard let next = home.next else { return "Goal reached" }
+        guard let next = home.next else { return "You made it to Earth" }
         return "\((next.stepsNeeded(goal: goal) - steps).formatted()) to \(next.name)"
     }
     var spoken: String { "\(name): \(steps.formatted()) of \(goal.formatted()) steps. \(ahead)." }
+}
+
+/// The whole day's walk up to the Earth, with a mark at each home. Equal lengths are equal steps.
+struct StepTrack: View {
+    let steps: Int
+    let goal: Int
+
+    var body: some View {
+        GeometryReader { space in
+            let width = space.size.width, height = space.size.height
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.primary.opacity(0.16))
+                Rectangle().fill(Theme.steps).frame(width: width * Home.distance(steps, goal: goal))
+                ForEach(Home.allCases.filter { $0 != .shell && $0 != .earth }) { home in
+                    let needed = home.stepsNeeded(goal: goal)
+                    Rectangle().fill(steps >= needed ? Color.white.opacity(0.75) : Color.primary.opacity(0.45))
+                        .frame(width: 1.5)
+                        .offset(x: width * Home.distance(needed, goal: goal) - 0.75)
+                }
+            }
+            .frame(height: height)
+            .clipShape(Capsule())
+        }
+        .frame(height: 7)
+        .accessibilityHidden(true)
+    }
 }
 
 struct TrailSmall: View {
@@ -30,8 +56,8 @@ struct TrailSmall: View {
         VStack(spacing: 4) {
             CompanionView(home: walk.home, mood: walk.mood)
             Text("\(walk.steps.formatted()) steps").font(.headline).monospacedDigit()
-            ProgressView(value: walk.home.progress(with: walk.steps, goal: walk.goal)).tint(Theme.steps)
-            Text(walk.ahead).font(.caption).foregroundStyle(.secondary)
+            StepTrack(steps: walk.steps, goal: walk.goal)
+            Text(walk.ahead).font(.caption).foregroundStyle(.primary.opacity(0.7))
         }
         .lineLimit(1)
         .minimumScaleFactor(0.7)
@@ -47,7 +73,7 @@ struct TrailLock: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text("\(walk.name): \(walk.steps.formatted())").font(.headline)
-            ProgressView(value: walk.share)
+            ProgressView(value: walk.distance)
             Text(walk.ahead)
         }
         .lineLimit(1)
@@ -58,7 +84,7 @@ struct TrailLock: View {
     }
 }
 
-/// The snail on a trail, with a home at each point where it moves house.
+/// The snail on a trail to the Earth, with each home as far along as the steps it needs.
 struct TrailMedium: View {
     let walk: Walk
 
@@ -67,7 +93,7 @@ struct TrailMedium: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("\(walk.steps.formatted()) steps").font(.headline).monospacedDigit()
                 Spacer()
-                Text(walk.ahead).font(.subheadline).foregroundStyle(.secondary)
+                Text(walk.ahead).font(.subheadline).foregroundStyle(.primary.opacity(0.7))
             }
             .lineLimit(1)
             .minimumScaleFactor(0.7)
@@ -78,27 +104,32 @@ struct TrailMedium: View {
     }
 
     private func trail(_ size: CGSize) -> some View {
-        let icon = 26.0, bar = 6.0
-        let ground = size.height - icon - bar - 4
+        let row = 24.0, bar = 6.0
+        let ground = size.height - row - bar - 3
         // The drawing's feet are at 172 of 200, and its nose at about 185.
-        let snail = min(ground / 0.875, size.width * 0.35)
+        let snail = min(ground / 0.875, size.width * 0.28)
         let nose = snail * 0.92
-        func x(_ share: Double) -> Double { nose + share * (size.width - nose - icon / 2) }
+        func x(_ steps: Int) -> Double { nose + Home.distance(steps, goal: walk.goal) * (size.width - nose - row / 2) }
+        // The homes up to the castle are evenly spaced. With a small goal they're too close for a picture each.
+        let gap = x(Home.tent.stepsNeeded(goal: walk.goal)) - x(0)
+        let icon = min(row, max(14, gap - 1))
+        let homes = Home.allCases.filter { $0 == .earth || $0 == .castle || ($0 != .shell && gap >= 12) }
 
         return ZStack(alignment: .topLeading) {
-            Capsule().fill(.quaternary).frame(height: bar).offset(y: ground)
-            Capsule().fill(Theme.steps).frame(width: walk.share < 1 ? x(walk.share) : size.width, height: bar).offset(y: ground)
+            Capsule().fill(Color.primary.opacity(0.16)).frame(height: bar).offset(y: ground)
+            Capsule().fill(Theme.steps).frame(width: walk.distance < 1 ? x(walk.steps) : size.width, height: bar).offset(y: ground)
+            ForEach(homes) { home in
+                let reached = home.rawValue <= walk.home.rawValue
+                let side = home == .earth ? row : icon
+                HomeIcon(home: home)
+                    .frame(width: side, height: side)
+                    .grayscale(reached ? 0 : 1)
+                    .opacity(reached ? 1 : 0.5)
+                    .offset(x: x(home.stepsNeeded(goal: walk.goal)) - side / 2, y: size.height - row)
+            }
             CompanionView(home: walk.home, mood: walk.mood)
                 .frame(width: snail, height: snail)
-                .offset(x: x(walk.share) - nose, y: ground - snail * 0.875)
-            ForEach(Home.allCases.dropFirst()) { home in
-                let reached = home.rawValue <= walk.home.rawValue
-                HomeIcon(home: home)
-                    .frame(width: icon, height: icon)
-                    .grayscale(reached ? 0 : 1)
-                    .opacity(reached ? 1 : 0.4)
-                    .offset(x: x(home.share) - icon / 2, y: size.height - icon)
-            }
+                .offset(x: x(walk.steps) - nose, y: ground - snail * 0.875)
         }
     }
 }

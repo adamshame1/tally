@@ -1,4 +1,4 @@
-// A mailbox between Claude and the Adam app. Claude adds foods with the log_food tool; the app collects them, and they are deleted here.
+// A mailbox between Claude and the Tally app. Claude adds foods with the log_food tool; the app collects them, and they are deleted here.
 import { DurableObject } from "cloudflare:workers";
 
 const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
@@ -7,9 +7,9 @@ const MOST_WAITING = 1000;
 const grams = (what) => ({ type: ["number", "null"], minimum: 0, maximum: 5000, description: `Grams of ${what} in the whole amount eaten` });
 const TOOL = {
   name: "log_food",
-  title: "Log food in Adam",
+  title: "Log food in Tally",
   description:
-    "Saves foods the user ate to their Adam calorie log. Use it when the user says they ate or drank something, or asks to log it. " +
+    "Saves foods the user ate to their Tally calorie log. Use it when the user says they ate or drank something, or asks to log it. " +
     "Don't use it for questions about a food or for planned meals. Estimate anything the user didn't give. One entry per food, " +
     "with totals for the whole amount eaten. Call it once per meal: calling it again with the same foods logs them twice.",
   inputSchema: {
@@ -39,7 +39,7 @@ const TOOL = {
     },
     required: ["foods"],
   },
-  annotations: { title: "Log food in Adam", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  annotations: { title: "Log food in Tally", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
 };
 
 /** Reads the tool's input, or says what to fix. */
@@ -129,9 +129,9 @@ async function callTool(params, mailbox) {
   } catch (error) {
     return say(`Nothing was logged. ${error.message}`, true);
   }
-  if (!(await mailbox.add(foods))) return say("Nothing was logged: too many foods are waiting. Ask the user to open the Adam app, which collects them.", true);
+  if (!(await mailbox.add(foods))) return say("Nothing was logged: too many foods are waiting. Ask the user to open the Tally app, which collects them.", true);
   const total = Math.round(foods.reduce((sum, food) => sum + food.kcal, 0));
-  return say(`Saved ${foods.map((food) => food.name).join("; ")}: ${total} kcal in total. The Adam app adds it the next time it's opened.`);
+  return say(`Saved ${foods.map((food) => food.name).join("; ")}: ${total} kcal in total. The Tally app adds it the next time it's opened.`);
 }
 
 /** The Model Context Protocol over plain HTTP: one JSON question, one JSON answer, nothing kept between them. */
@@ -145,7 +145,7 @@ async function answer(message, mailbox) {
       return result({
         protocolVersion: VERSIONS.includes(params?.protocolVersion) ? params.protocolVersion : VERSIONS[0],
         capabilities: { tools: {} },
-        serverInfo: { name: "adam-foods", title: "Adam", version: "1.0.0" },
+        serverInfo: { name: "adam-foods", title: "Tally", version: "1.0.0" },
       });
     case "ping":
       return result({});
@@ -161,7 +161,7 @@ async function answer(message, mailbox) {
 
 function page(body, status = 200) {
   return new Response(
-    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>Adam and Claude</title>
+    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>Tally and Claude</title>
 <style>body{font:17px/1.5 system-ui,sans-serif;max-width:34rem;margin:12vh auto;padding:0 20px;color-scheme:light dark}h1{font-size:1.6rem;line-height:1.2}
 button{font:inherit;padding:.6em 1.1em;border:0;border-radius:10px;background:#c94021;color:#fff;cursor:pointer}code{display:block;padding:12px;margin:16px 0;border:1px solid #8886;border-radius:10px;overflow-wrap:anywhere;user-select:all}</style>
 ${body}</html>`,
@@ -176,15 +176,15 @@ export default {
     const mailbox = env.MAILBOX.get(env.MAILBOX.idFromName("mine"));
 
     if (!first) {
-      if (await mailbox.isSetUp()) return page("<h1>This connector is set up</h1><p>Its private link is in the Adam app: Settings, Claude connector, Copy link for Claude. If you lost it, delete this Worker in Cloudflare and set it up again.</p>");
-      return page('<h1>Connect Claude to Adam</h1><p>This makes your private link. It is shown once, so have your iPhone ready.</p><form method="post" action="/setup"><button>Make my private link</button></form>');
+      if (await mailbox.isSetUp()) return page("<h1>This connector is set up</h1><p>Its private link is in the Tally app: Settings, Claude connector, Copy link for Claude. If you lost it, delete this Worker in Cloudflare and set it up again.</p>");
+      return page('<h1>Connect Claude to Tally</h1><p>This makes your private link. It is shown once, so have your iPhone ready.</p><form method="post" action="/setup"><button>Make my private link</button></form>');
     }
     if (first === "setup" && !action) {
       if (request.method !== "POST") return Response.redirect(url.origin, 303);
       const key = await mailbox.setUp();
       if (!key) return Response.redirect(url.origin, 303);
       return page(`<h1>Your private link</h1><code id="link">${url.origin}/${key}</code><button onclick="navigator.clipboard.writeText(document.getElementById('link').textContent).then(()=>this.textContent='Copied')">Copy link</button>
-<p>In Adam, open Settings, Claude connector, and tap Paste. Do it before you close this page: the link isn't shown again.</p><p>Keep it to yourself. Anyone who has it can add foods to your log.</p>`);
+<p>In Tally, open Settings, Claude connector, and tap Paste. Do it before you close this page: the link isn't shown again.</p><p>Keep it to yourself. Anyone who has it can add foods to your log.</p>`);
     }
 
     // Everything else needs the key. A wrong one looks the same as a page that doesn't exist.

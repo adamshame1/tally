@@ -21,13 +21,13 @@ struct Draw {
         let sheet = HStack(spacing: 0) {
             ForEach([ColorScheme.light, .dark], id: \.self) { scheme in
                 VStack(spacing: 12) {
-                    ForEach([0, 2340, 5200, 7990, 12_480], id: \.self) { steps in
-                        let walk = Walk(steps: steps, goal: 8000, name: nil)
+                    ForEach([0, 2340, 5200, 7990, 12_480, 20_350], id: \.self) { steps in
+                        let walk = Walk(steps: steps, goal: steps == 5200 ? 10_000 : 8000, name: nil)
                         HStack(spacing: 12) {
-                            TrailSmall(walk: walk).padding(16).frame(width: 158, height: 158).background(scheme == .dark ? .black : .white)
+                            TrailSmall(walk: walk).padding(16).frame(width: 158, height: 158).background(Backdrop())
                             // The narrowest iPhone's medium size.
-                            TrailMedium(walk: walk).padding(16).frame(width: 292, height: 141).background(scheme == .dark ? .black : .white)
-                            TrailMedium(walk: walk).padding(16).frame(width: 364, height: 170).background(scheme == .dark ? .black : .white)
+                            TrailMedium(walk: walk).padding(16).frame(width: 292, height: 141).background(Backdrop())
+                            TrailMedium(walk: walk).padding(16).frame(width: 364, height: 170).background(Backdrop())
                         }
                     }
                     HStack(spacing: 12) {
@@ -35,7 +35,7 @@ struct Draw {
                             // The biggest and the smallest small widget.
                             let side = day == 1 ? 141.0 : 158
                             NutritionBars(bars: days[day], message: "Set nutrition goals on the Day screen.")
-                                .padding(16).frame(width: side, height: side).background(scheme == .dark ? .black : .white)
+                                .padding(16).frame(width: side, height: side).background(Backdrop(hills: false))
                         }
                     }
                 }

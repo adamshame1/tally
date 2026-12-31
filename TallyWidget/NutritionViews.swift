@@ -31,7 +31,7 @@ struct NutritionBars: View {
             .minimumScaleFactor(0.7)
             GeometryReader { space in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(.quaternary)
+                    Capsule().fill(Color.primary.opacity(0.14))
                     Capsule().fill(bar.shown).frame(width: space.size.width * bar.share)
                 }
             }

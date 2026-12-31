@@ -139,6 +139,24 @@ enum SnailArt {
                         poly([(x + 12, 20), (x + 26, 25), (x + 12, 30)], 0xF2B134)]
             }
             return out + [box(70, 118, 24, 34, door, 11), line(82, 119, 82, 152, ink, 1.5), circle(82, 105, 5, glass)]
+        case .earth:
+            let land: UInt32 = 0x5DB565, cloud: UInt32 = 0xFFFFFF
+            func rounded(_ points: [(Double, Double)]) -> ArtPiece {
+                var out = poly(points, land)
+                out.stroke = land
+                out.width = 4
+                return out
+            }
+            return [
+                circle(82, 110, 43, 0x1D5C94), circle(82, 110, 39, 0x3A8FD6),
+                // North America, Greenland, South America and the edge of Africa.
+                rounded([(50, 96), (56, 86), (68, 78), (80, 77), (88, 84), (84, 89), (90, 94), (81, 99), (77, 106), (70, 103), (77, 113), (70, 110), (60, 100)]),
+                rounded([(94, 76), (102, 79), (98, 85)]),
+                rounded([(82, 114), (93, 115), (104, 123), (99, 132), (92, 139), (89, 144), (86, 134), (80, 123)]),
+                rounded([(113, 97), (117, 102), (118, 112), (112, 107)]),
+                line(52, 118, 64, 118, cloud, 5), line(58, 123, 69, 123, cloud, 5),
+                line(96, 100, 107, 100, cloud, 5), line(66, 88, 74, 88, cloud, 4),
+            ]
         }
     }
 

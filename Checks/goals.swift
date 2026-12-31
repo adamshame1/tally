@@ -49,6 +49,12 @@ struct Goals {
         check(try Backup.decode(backup.encoded()).profile(over: Profile()) == mine, "goals are in backups")
         backup.profile = before
         check(try Backup.decode(backup.encoded()).profile(over: mine) == mine, "an older backup doesn't clear goals")
+        for goal in [1000, 8000, 10_000, 19_500, 20_000, 40_000] {
+            let needed = Home.allCases.map { $0.stepsNeeded(goal: goal) }
+            guard needed == needed.sorted(), Set(needed).count == needed.count, Home.reached(with: goal, goal: goal) == .castle,
+                  Home.distance(needed.last! / 2, goal: goal) == 0.5 else { print("FAILED: homes for \(goal)"); exit(1) }
+        }
+        guard Home.reached(with: 19_999, goal: 8000) == .castle, Home.reached(with: 20_000, goal: 8000) == .earth else { print("FAILED: Earth"); exit(1) }
         print("nutrition goals: all checks passed")
     }
 }

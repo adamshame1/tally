@@ -32,7 +32,7 @@ log back after a reinstall, use Import backup and pick the latest file.
 ## Keep it on the phone with SideStore
 
 Every build on GitHub (Actions > Build) also makes `Tally-for-SideStore`, an unsigned `Tally.ipa` that SideStore signs with your
-Apple ID. It installs next to the Xcode copy as "Adam", with an empty log, so export a backup from the old one and import it.
+Apple ID. It installs next to the Xcode copy, with an empty log, so export a backup from the old one and import it.
 SideStore has to pass on the Apple Health permission, which the official version may not do.
 
 ## Add the widget

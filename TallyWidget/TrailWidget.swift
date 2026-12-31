@@ -1,16 +1,16 @@
 import SwiftUI
 import WidgetKit
 
-/// Only the walk: how far the snail has crawled towards the castle today.
+/// Only the walk: how far the snail has crawled today.
 struct TrailWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "TrailWidget", provider: Provider()) { entry in
             TrailWidgetView(today: entry.today)
-                .containerBackground(.background, for: .widget)
+                .containerBackground(for: .widget) { Backdrop() }
                 .widgetURL(URL(string: "tally://walk"))
         }
         .configurationDisplayName("Snail trail")
-        .description("Your snail crawls towards the castle as you walk.")
+        .description("Your snail carries bigger homes as you walk, up to the Earth at 20,000 steps.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
     }
 }

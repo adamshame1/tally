@@ -1,6 +1,6 @@
 # Claude connector
 
-Tell Claude what you ate, and it appears in the Adam app the next time you open it. It runs on your own free Cloudflare account.
+Tell Claude what you ate, and it appears in the Tally app the next time you open it. It runs on your own free Cloudflare account.
 
 ## Set it up once
 
@@ -10,10 +10,10 @@ Tell Claude what you ate, and it appears in the Adam app the next time you open 
    [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/adamshame1/tally/tree/main/Connector)
 
 2. **Get your private link.** On your iPhone, open the new Worker's address (it ends in `.workers.dev`), tap **Make my private link**, then **Copy link**.
-3. **Connect the app.** In Adam, open Settings > Claude connector and tap **Paste**. Then tap **Copy link for Claude**.
-4. **Connect Claude.** On [claude.ai](https://claude.ai/customize/connectors), choose Add > Add custom connector. Name it `Adam`, paste the link and add it.
+3. **Connect the app.** In Tally, open Settings > Claude connector and tap **Paste**. Then tap **Copy link for Claude**.
+4. **Connect Claude.** On [claude.ai](https://claude.ai/customize/connectors), choose Add > Add custom connector. Name it `Tally`, paste the link and add it.
    It needs no sign-in. It then works in the Claude phone app too. The free Claude plan allows one custom connector.
-5. **Set up your project.** In Adam, tap **Copy project instructions** and paste them into your nutrition project's instructions in Claude.
+5. **Set up your project.** In Tally, tap **Copy project instructions** and paste them into your nutrition project's instructions in Claude.
 
 The first time Claude logs a food it asks for permission. Choose Always allow so it doesn't ask again.
 
