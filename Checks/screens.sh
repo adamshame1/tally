@@ -47,6 +47,7 @@ open Scan -checkAddFood YES -addFoodMode Scan
 open weighin -checkWeighIn YES
 open weights -checkScreen training -trainingPart Weights
 open summary -checkScreen training -trainingPart Summary
+open coach -checkScreen training -trainingPart Coach
 open empty -checkScreen empty -trainingPart Weights
 open emptysummary -checkScreen empty -trainingPart Summary
 for screen in progress body lift exercise weight reminder nutrition settings; do open $screen -checkScreen $screen; done

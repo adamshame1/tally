@@ -45,6 +45,7 @@ Nutrition goals, a small square with today's calories and nutrients against your
 ## Training
 
 The Training tab shows weight training with exercises and sets, and how much heavier each exercise has become.
+Its Coach tab points out lifts that have stopped improving and muscles that get too few sets, and suggests what to change next session.
 Apple Health can't store sets, so those come from Hevy's Export Workouts file. Choose the folder you save it in once; after that,
 Import from Hevy finds the newest file there. Sharing the file to the app works too.
 The Summary part adds up the Hevy workouts, and shows which muscles you trained, from the exercise names (`Tally/Training/Muscles.swift`).

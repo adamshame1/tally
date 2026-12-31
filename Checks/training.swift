@@ -160,6 +160,49 @@ struct Training {
         let totals = MuscleMath.totals(lifts, in: now)
         check(totals == TrainingTotals(workouts: 1, seconds: 4680, volume: 1396), "totals")
 
+        // The coach. Each entry is days before `now` and the exercises with kg and reps for two sets after a warm-up.
+        let today = ISO8601DateFormatter().date(from: "2025-12-30T12:00:00Z")!
+        func review(_ log: [(Int, [(String, Double?, Int)])]) -> Coach {
+            Coach(lifts: log.map { back, done in
+                let start = today.addingTimeInterval(Double(-back) * 86400)
+                return Lift(title: "", start: start, end: start.addingTimeInterval(3600), exercises: done.map { name, kg, reps in
+                    .init(name: name, sets: [.init(type: "warmup", kg: kg.map { $0 / 2 }, reps: 20)] + Array(repeating: .init(type: "normal", kg: kg, reps: reps), count: 2))
+                })
+            }, now: today, calendar: utcCalendar)
+        }
+        func every(_ gap: Int, _ count: Int, _ set: (Int) -> [(String, Double?, Int)]) -> [(Int, [(String, Double?, Int)])] {
+            (0..<count).map { (1 + gap * (count - 1 - $0), set($0)) }
+        }
+        let bench = "Bench Press (Barbell)"
+        func stall(_ log: [(Int, [(String, Double?, Int)])]) -> Coach.Stall? { review(log).stalls.first { $0.name == bench } }
+        let steady = review(every(5, 8) { [(bench, 60, $0 == 0 ? 7 : 8)] })
+        check(steady.stalls.map(\.weeks) == [4] && steady.stalls[0].pattern == .steady && steady.stalls[0].sessions == 6 && steady.stalls[0].best.reps == 8, "stalled")
+        check(steady.tips[0].title == bench && steady.tips[0].detail.contains("60 kg") && steady.tips[0].detail.contains("9 reps"), "advice for a stalled lift")
+        check(stall(every(5, 8) { [(bench, 60, 5 + $0)] }) == nil, "more reps is progress")
+        check(stall(every(5, 8) { [(bench, 60 + Double($0), max(1, 10 - $0))] }) == nil, "more weight is progress")
+        check(stall(every(5, 4) { _ in [(bench, 60, 8)] }) == nil, "too soon to call it stalled")
+        check(stall(every(5, 8) { [(bench, $0 < 2 ? 60 : 50, 8)] })?.pattern == .falling, "getting weaker")
+        check(stall(every(12, 6) { _ in [(bench, 60, 8)] })?.pattern == .rare, "done too rarely")
+        check(stall(every(7, 12) { _ in [(bench, 60, 8)] })?.pattern == .long, "stuck for long")
+        check(stall(every(5, 8) { _ in [(bench, 60, 12)] })?.pattern == .light, "ready for more weight")
+        check(stall(every(5, 8) { _ in [(bench, 60, 8)] }.map { ($0.0 + 40, $0.1) }) == nil, "no longer done")
+        check(review(every(5, 8) { _ in [("Pull Up (Assisted)", 30, 8)] }).stalls.isEmpty, "assisted machines")
+        check(review(every(5, 8) { _ in [("Pull Up", nil, 8)] }).stalls.map(\.name) == ["Pull Up"], "exercises without weights")
+        let climbing = review(every(5, 8) { [(bench, 60 + Double($0) * 2.5, 12)] })
+        check(climbing.improving == [bench] && climbing.stalls.isEmpty && climbing.tips.contains { $0.title == bench && $0.detail.contains("80 kg") }, "going well")
+
+        // Eight workouts in 36 days: 6 of them in the last 28, with 2 real sets each.
+        check(steady.knowsMuscles && !steady.gaps.contains { [.chest].contains($0.muscle) && $0.setsPerWeek >= 4 }, "muscles with enough sets aren't listed")
+        check(steady.gaps.first { $0.muscle == .chest }?.setsPerWeek == 3 && steady.gaps.first { $0.muscle == .triceps }?.setsPerWeek == 1.5, "sets a week, without warm-ups")
+        check(steady.gaps.first { $0.muscle == .calves } == Coach.Gap(muscle: .calves, setsPerWeek: 0, daysSince: nil, exercise: "Standing Calf Raise (Machine)"), "never trained")
+        let legs = review([(20, [("Seated Calf Raise", 40, 12)])] + every(3, 6) { _ in [(bench, 60, 8), (bench, 60, 8)] })
+        check(legs.gaps.first { $0.muscle == .calves }.map { $0.daysSince == 20 && $0.exercise == "Seated Calf Raise" } == true, "skipped, with your own exercise")
+        check(!legs.gaps.contains { $0.muscle == .chest }, "trained enough")
+        let away = review(every(5, 8) { _ in [(bench, 60, 8)] }.map { ($0.0 + 15, $0.1) })
+        check(away.tips.first?.title == "Ease back in" && !away.knowsMuscles && away.gaps.isEmpty, "after a break")
+        let none = review([])
+        check(none.tips.isEmpty && none.stalls.isEmpty && none.gaps.isEmpty && review([(1, [(bench, 60, 8)])]).tips.isEmpty, "too little to go on")
+
         // Backups carry the sessions, and ones made before still load.
         var backup = Backup(); backup.lifts = lifts
         let data = try backup.encoded()

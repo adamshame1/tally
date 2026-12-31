@@ -37,7 +37,7 @@ jobs:
       - name: Hevy import and training progress
         run: |
           swiftc -swift-version 5 -parse-as-library -o "$RUNNER_TEMP/training" Checks/training.swift Tally/Backup/Backup.swift Tally/Food/PackagedFood.swift \
-            Tally/Training/Muscles.swift Tally/Training/Lifts.swift Shared/TrainingSession.swift Shared/Macros.swift Shared/WeightPlan.swift Shared/EnergyMath.swift
+            Tally/Training/Coach.swift Tally/Training/Muscles.swift Tally/Training/Lifts.swift Shared/TrainingSession.swift Shared/Macros.swift Shared/WeightPlan.swift Shared/EnergyMath.swift
           "$RUNNER_TEMP/training"
       - name: Barcodes, food list and Claude connector
         run: |

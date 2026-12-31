@@ -1,10 +1,10 @@
 import Charts
 import SwiftUI
 
-/// Weight training with the sets imported from Hevy, and a summary of it.
+/// Weight training with the sets imported from Hevy, a summary of it, and a review.
 struct TrainingView: View {
     enum Part: String, CaseIterable, Identifiable {
-        case weights = "Weights", summary = "Summary"
+        case weights = "Weights", summary = "Summary", coach = "Coach"
         var id: String { rawValue }
     }
 
@@ -26,6 +26,7 @@ struct TrainingView: View {
                 switch part {
                 case .weights: LiftSections(lifts: store.lifts, missing: LiftMath.missing(health.sessions, from: store.lifts))
                 case .summary: SummarySections(lifts: store.lifts)
+                case .coach: CoachSections(lifts: store.lifts, missing: LiftMath.missing(health.sessions, from: store.lifts))
                 }
             }
             .navigationTitle("Training")
