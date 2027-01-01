@@ -73,6 +73,7 @@ private struct RootView: View {
             // The widget's + button. TodayView opens the form.
             if url.host() == "add" || url.host() == "day" { page = .day }
             if url.host() == "walk" { page = .walk }
+            if url.host() == "project" { openProject() }
             // A Hevy export shared to this app.
             if url.isFileURL {
                 page = .training
@@ -109,6 +110,18 @@ private struct RootView: View {
                     UIApplication.shared.endBackgroundTask(time)
                 }
             }
+        }
+    }
+
+    /// From the widget. Goes to Settings when no project has been added.
+    private func openProject() {
+        guard let project = ClaudeInbox.shared.project else { page = .settings; return }
+        Task {
+            // Asked any earlier, iPhone ignores it.
+            while UIApplication.shared.applicationState != .active {
+                do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
+            }
+            await UIApplication.shared.open(project)
         }
     }
 

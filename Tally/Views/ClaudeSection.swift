@@ -71,7 +71,7 @@ struct ClaudeSection: View {
         } footer: {
             Text(notAProject ? "That isn't a project's link. It looks like claude.ai/project/ and a long number."
                 : inbox.project == nil ? "Open your nutrition project on claude.ai in a browser, copy its address and paste it here. A button on the Day screen then opens it in Claude."
-                : "For a Home Screen icon: in the Shortcuts app, add the action Open URLs, paste the project link, then choose Add to Home Screen from the shortcut's menu.")
+                : "There's also a Nutrition project widget. For a Home Screen icon that skips this app: in the Shortcuts app, add the action Open URLs, paste the project link, then choose Add to Home Screen from the shortcut's menu.")
         }
 
         Section {

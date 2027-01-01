@@ -34,6 +34,9 @@ struct Draw {
                         ForEach(WidgetScene.allCases) { scene in
                             TrailSmall(walk: Walk(steps: 8600, goal: 8000, name: nil)).padding(16).frame(width: 158, height: 158).background(Backdrop(scene: scene))
                         }
+                        ForEach([true, false], id: \.self) { ready in
+                            ProjectTile(ready: ready).padding(16).frame(width: ready ? 158 : 141, height: ready ? 158 : 141).background(Backdrop())
+                        }
                     }
                     HStack(spacing: 12) {
                         ForEach(days.indices, id: \.self) { day in

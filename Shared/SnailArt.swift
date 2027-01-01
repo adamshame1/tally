@@ -27,6 +27,21 @@ enum SnailArt {
     /// A home without the snail.
     static func pieces(homeOnly home: Home) -> [ArtPiece] { house(home) }
 
+    /// A rice bowl with a chat bubble, for the nutrition project.
+    static let bowl: [ArtPiece] = [
+        // Chopsticks, rice, greens, egg and chilli, then the bowl in front.
+        line(128, 102, 176, 52, 0x8C5A3C, 6), line(140, 106, 188, 64, 0x8C5A3C, 6),
+        ArtPiece(ops: [.move(p(34, 112)), .cubic(p(44, 70), p(140, 70), p(154, 112)), .close], fill: 0xFFFDF6),
+        circle(56, 98, 14, 0x5DB565), circle(74, 90, 12, 0x7CCB7A), circle(46, 106, 10, 0x7CCB7A),
+        circle(104, 92, 20, 0xFFFFFF), ArtPiece(ops: [.ellipse(CGRect(x: 84, y: 72, width: 40, height: 40))], stroke: 0xE9E2D2, width: 2),
+        circle(104, 92, 9, 0xF2B134), circle(134, 102, 8, 0xE4572E),
+        ArtPiece(ops: [.move(p(22, 110)), .line(p(166, 110)), .cubic(p(164, 150), p(136, 172), p(94, 172)), .cubic(p(52, 172), p(24, 150), p(22, 110)), .close], fill: 0x2E86AB),
+        box(18, 104, 152, 12, 0x3FA0C8, 6), line(44, 136, 144, 136, 0xFFFFFF, 4), box(68, 168, 52, 8, 0x236A88, 4),
+        // The bubble.
+        poly([(52, 56), (48, 76), (70, 58)], 0xC94021), box(28, 16, 84, 46, 0xC94021, 20),
+        circle(52, 39, 5, 0xFFFFFF), circle(70, 39, 5, 0xFFFFFF), circle(88, 39, 5, 0xFFFFFF),
+    ]
+
     // MARK: Snail
 
     private static let skin: UInt32 = 0xE9A66B, skinDark: UInt32 = 0xC47C42, ink: UInt32 = 0x3A2A25

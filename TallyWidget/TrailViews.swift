@@ -67,6 +67,25 @@ struct TrailSmall: View {
     }
 }
 
+/// A way into the nutrition project.
+struct ProjectTile: View {
+    /// Whether the project's link has been added in the app.
+    let ready: Bool
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Artwork(pieces: SnailArt.bowl)
+            Label("Ask Claude", systemImage: "bubble.left.fill").font(.headline)
+            Text(ready ? "Nutrition project" : "Tap to add your project").font(.caption).foregroundStyle(.primary.opacity(0.7))
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(ready ? "Open nutrition project in Claude" : "Add your nutrition project")
+    }
+}
+
 struct TrailLock: View {
     let walk: Walk
 

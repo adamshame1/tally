@@ -6,12 +6,19 @@ struct CompanionView: View {
     let mood: Mood
     var stride = 0.0
 
+    var body: some View { Artwork(pieces: SnailArt.pieces(home: home, mood: mood, stride: stride)) }
+}
+
+/// A drawing on the 200 x 200 board.
+struct Artwork: View {
+    let pieces: [ArtPiece]
+
     var body: some View {
         Canvas { context, size in
             let scale = min(size.width, size.height) / SnailArt.size
             context.translateBy(x: (size.width - SnailArt.size * scale) / 2, y: (size.height - SnailArt.size * scale) / 2)
             context.scaleBy(x: scale, y: scale)
-            context.draw(SnailArt.pieces(home: home, mood: mood, stride: stride))
+            context.draw(pieces)
         }
         .aspectRatio(1, contentMode: .fit)
         .accessibilityHidden(true)

@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import SwiftData
+import WidgetKit
 
 /// Collects the foods Claude logged through the connector (the Connector folder) and adds them to the food log.
 @MainActor
@@ -45,12 +46,19 @@ final class ClaudeInbox {
         guard let new = ClaudeMail.project(text) else { return false }
         saved.set(new.absoluteString, forKey: Self.projectKey)
         project = new
+        tellWidgets()
         return true
     }
 
     func removeProject() {
         saved.removeObject(forKey: Self.projectKey)
         project = nil
+        tellWidgets()
+    }
+
+    private func tellWidgets() {
+        SharedStore.hasProject = project != nil
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     func setSharing(_ on: Bool) {

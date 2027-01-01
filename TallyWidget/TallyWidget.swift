@@ -7,6 +7,7 @@ struct TallyWidgets: WidgetBundle {
         TallyWidget()
         TrailWidget()
         NutritionWidget()
+        ProjectWidget()
     }
 }
 
@@ -96,6 +97,12 @@ struct WidgetView: View {
                         HStack(alignment: .top) {
                             total(today.target.map { "Eaten of \($0.kcalText)" } ?? "Eaten", today.eaten, Theme.eaten)
                             Spacer()
+                            if SharedStore.hasProject {
+                                Link(destination: URL(string: "tally://project")!) {
+                                    Image(systemName: "bubble.left.circle.fill").font(.title).foregroundStyle(Theme.workout)
+                                }
+                                .accessibilityLabel("Open nutrition project in Claude")
+                            }
                             Link(destination: URL(string: "tally://add")!) {
                                 Image(systemName: "plus.circle.fill").font(.title).foregroundStyle(Theme.eaten)
                             }

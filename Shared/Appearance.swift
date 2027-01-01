@@ -14,6 +14,11 @@ enum Appearance: String, CaseIterable, Identifiable {
 }
 
 extension SharedStore {
+    /// Whether the nutrition project's link has been added.
+    static var hasProject: Bool {
+        get { defaults?.bool(forKey: "hasProject") ?? false }
+        set { defaults?.set(newValue, forKey: "hasProject") }
+    }
     /// Chosen in the app and read by the widgets.
     static var widgetScene: WidgetScene {
         get { defaults?.string(forKey: "widgetScene").flatMap(WidgetScene.init) ?? .hills }
