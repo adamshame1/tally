@@ -27,32 +27,26 @@ enum SnailArt {
     /// A home without the snail.
     static func pieces(homeOnly home: Home) -> [ArtPiece] { house(home) }
 
-    /// A chibi pig's face with an apple on top, for the nutrition project.
+    /// A pig's face with an apple on top, for the nutrition project.
     static let pig: [ArtPiece] = [
-        ArtPiece(ops: [.move(p(28.7, 95.3)), .cubic(p(11.4, 73.7), p(11.4, 45.6), p(33, 41.3)), .cubic(p(54.6, 38), p(74.1, 52.1), p(82.7, 67.2)), .close], fill: 0xFFC2D1, stroke: 0x7A3247, width: 5.4),
-        ArtPiece(ops: [.move(p(171.3, 95.3)), .cubic(p(188.6, 73.7), p(188.6, 45.6), p(167, 41.3)), .cubic(p(145.4, 38), p(125.9, 52.1), p(117.3, 67.2)), .close], fill: 0xFFC2D1, stroke: 0x7A3247, width: 5.4),
-        ArtPiece(ops: [.move(p(35.2, 84.5)), .cubic(p(23.3, 71.5), p(23.3, 55.3), p(36.3, 52.1)), .cubic(p(49.2, 49.9), p(61.1, 57.5), p(67.6, 67.2)), .close], fill: 0xFF9DB5),
-        ArtPiece(ops: [.move(p(164.8, 84.5)), .cubic(p(176.7, 71.5), p(176.7, 55.3), p(163.7, 52.1)), .cubic(p(150.8, 49.9), p(138.9, 57.5), p(132.4, 67.2)), .close], fill: 0xFF9DB5),
-        ArtPiece(ops: [.move(p(100, 54.2)), .cubic(p(147.5, 54.2), p(182.1, 82.3), p(184.2, 123.4)), .cubic(p(186.4, 164.4), p(149.7, 183.8), p(100, 183.8)), .cubic(p(50.3, 183.8), p(13.6, 164.4), p(15.8, 123.4)), .cubic(p(17.9, 82.3), p(52.5, 54.2), p(100, 54.2)), .close], fill: 0xFFC2D1, stroke: 0x7A3247, width: 5.4),
-        oval(56.8, 80.2, 13, 5.9, 0xFFDCE4),
-        oval(42.8, 151.4, 14, 8.6, 0xFF8FA9),
-        oval(157.2, 151.4, 14, 8.6, 0xFF8FA9),
-        oval(61.1, 125.5, 15.7, 18.9, 0x3A1C2A),
-        oval(138.9, 125.5, 15.7, 18.9, 0x3A1C2A),
-        oval(61.1, 134.7, 10.3, 8.1, 0x8A4A5E),
-        oval(138.9, 134.7, 10.3, 8.1, 0x8A4A5E),
-        oval(55.7, 117.4, 6.8, 7.8, 0xFFFFFF),
-        oval(66.5, 133.6, 3.2, 3.6, 0xFFFFFF),
-        oval(133.5, 117.4, 6.8, 7.8, 0xFFFFFF),
-        oval(144.3, 133.6, 3.2, 3.6, 0xFFFFFF),
-        oval(100, 138.5, 16.2, 11.3, 0xFF9DB5),
-        oval(94.1, 138.5, 2.6, 4.1, 0xA8435F),
-        oval(105.9, 138.5, 2.6, 4.1, 0xA8435F),
-        ArtPiece(ops: [.move(p(91.4, 156.8)), .cubic(p(94.6, 163.9), p(105.4, 163.9), p(108.6, 156.8))], stroke: 0x7A3247, width: 4.3),
-        ArtPiece(ops: [.move(p(100, 25.1)), .cubic(p(91.4, 18.6), p(74.1, 20.8), p(74.1, 38)), .cubic(p(74.1, 53.2), p(84.9, 62.9), p(92.4, 62.9)), .cubic(p(96.8, 62.9), p(96.8, 60.7), p(100, 60.7)), .cubic(p(103.2, 60.7), p(103.2, 62.9), p(107.6, 62.9)), .cubic(p(115.1, 62.9), p(125.9, 53.2), p(125.9, 38)), .cubic(p(125.9, 20.8), p(108.6, 18.6), p(100, 25.1)), .close], fill: 0xE5484D, stroke: 0x7A3247, width: 5.4),
-        oval(84.9, 33.7, 4.3, 5.9, 0xFF9A94),
-        ArtPiece(ops: [.move(p(100, 27.2)), .cubic(p(98.9, 20.8), p(100, 16.4), p(103.2, 12.1))], stroke: 0x7A3247, width: 5.4),
-        ArtPiece(ops: [.move(p(103.2, 19.7)), .cubic(p(107.6, 7.8), p(120.5, 5.6), p(128.1, 10)), .cubic(p(124.8, 20.8), p(113, 25.1), p(103.2, 19.7)), .close], fill: 0x6CC070, stroke: 0x7A3247, width: 3.8),
+        ArtPiece(ops: [.move(p(30, 92)), .cubic(p(14, 66), p(16, 40), p(36, 36)), .cubic(p(56, 33), p(76, 44), p(86, 58)), .close], fill: 0xF0879B),
+        ArtPiece(ops: [.move(p(170, 92)), .cubic(p(186, 66), p(184, 40), p(164, 36)), .cubic(p(144, 33), p(124, 44), p(114, 58)), .close], fill: 0xF0879B),
+        ArtPiece(ops: [.move(p(38, 84)), .cubic(p(27, 66), p(28, 53), p(40, 50)), .cubic(p(52, 48), p(64, 55), p(71, 64)), .close], fill: 0xFFD3DA),
+        ArtPiece(ops: [.move(p(162, 84)), .cubic(p(173, 66), p(172, 53), p(160, 50)), .cubic(p(148, 48), p(136, 55), p(129, 64)), .close], fill: 0xFFD3DA),
+        ArtPiece(ops: [.move(p(100, 48)), .cubic(p(148, 48), p(180, 78), p(182, 118)), .cubic(p(184, 160), p(148, 184), p(100, 184)), .cubic(p(52, 184), p(16, 160), p(18, 118)), .cubic(p(20, 78), p(52, 48), p(100, 48)), .close], fill: 0xFBA9B7),
+        oval(60, 109, 11, 14, 0x1B1B26),
+        oval(140, 109, 11, 14, 0x1B1B26),
+        oval(57, 104, 4.6, 5, 0xFFFFFF),
+        oval(137, 104, 4.6, 5, 0xFFFFFF),
+        oval(43, 134, 10, 7.5, 0xFFD0D8),
+        oval(157, 134, 10, 7.5, 0xFFD0D8),
+        ArtPiece(ops: [.move(p(100, 118)), .cubic(p(122, 118), p(133, 128), p(133, 142)), .cubic(p(133, 158), p(120, 167), p(100, 167)), .cubic(p(80, 167), p(67, 158), p(67, 142)), .cubic(p(67, 128), p(78, 118), p(100, 118)), .close], fill: 0xF0798D),
+        ArtPiece(ops: [.move(p(84, 134)), .cubic(p(90, 132), p(95, 137), p(94, 144)), .cubic(p(93, 151), p(86, 153), p(82, 149)), .cubic(p(78, 145), p(79, 136), p(84, 134)), .close], fill: 0xB5445C),
+        ArtPiece(ops: [.move(p(116, 134)), .cubic(p(110, 132), p(105, 137), p(106, 144)), .cubic(p(107, 151), p(114, 153), p(118, 149)), .cubic(p(122, 145), p(121, 136), p(116, 134)), .close], fill: 0xB5445C),
+        ArtPiece(ops: [.move(p(100, 24)), .cubic(p(92, 17), p(76, 19), p(76, 35)), .cubic(p(76, 50), p(87, 60), p(94, 60)), .cubic(p(97, 60), p(98, 58), p(100, 58)), .cubic(p(102, 58), p(103, 60), p(106, 60)), .cubic(p(113, 60), p(124, 50), p(124, 35)), .cubic(p(124, 19), p(108, 17), p(100, 24)), .close], fill: 0xE5484D),
+        oval(85, 32, 3.5, 5, 0xFF8F8C),
+        ArtPiece(ops: [.move(p(100, 27)), .cubic(p(99, 20), p(101, 15), p(104, 11))], stroke: 0x7A4A2B, width: 4.5),
+        ArtPiece(ops: [.move(p(103, 18)), .cubic(p(107, 7), p(119, 5), p(127, 9)), .cubic(p(124, 19), p(113, 24), p(103, 18)), .close], fill: 0x6CC070),
     ]
 
     private static func oval(_ x: Double, _ y: Double, _ rx: Double, _ ry: Double, _ color: UInt32) -> ArtPiece {
