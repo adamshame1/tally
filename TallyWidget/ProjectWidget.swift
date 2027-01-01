@@ -6,7 +6,8 @@ struct ProjectWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "ProjectWidget", provider: Provider()) { _ in
             ProjectTile(ready: SharedStore.hasProject)
-                .look()
+                .environment(\.colorScheme, .dark)
+                .containerBackground(for: .widget) { Navy() }
                 .widgetURL(URL(string: "tally://project"))
         }
         .configurationDisplayName("Nutrition project")

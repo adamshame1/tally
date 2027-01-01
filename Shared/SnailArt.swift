@@ -27,19 +27,27 @@ enum SnailArt {
     /// A home without the snail.
     static func pieces(homeOnly home: Home) -> [ArtPiece] { house(home) }
 
-    /// A rice bowl with a chat bubble, for the nutrition project.
-    static let bowl: [ArtPiece] = [
-        // Chopsticks, rice, greens, egg and chilli, then the bowl in front.
-        line(128, 102, 176, 52, 0x8C5A3C, 6), line(140, 106, 188, 64, 0x8C5A3C, 6),
-        ArtPiece(ops: [.move(p(34, 112)), .cubic(p(44, 70), p(140, 70), p(154, 112)), .close], fill: 0xFFFDF6),
-        circle(56, 98, 14, 0x5DB565), circle(74, 90, 12, 0x7CCB7A), circle(46, 106, 10, 0x7CCB7A),
-        circle(104, 92, 20, 0xFFFFFF), ArtPiece(ops: [.ellipse(CGRect(x: 84, y: 72, width: 40, height: 40))], stroke: 0xE9E2D2, width: 2),
-        circle(104, 92, 9, 0xF2B134), circle(134, 102, 8, 0xE4572E),
-        ArtPiece(ops: [.move(p(22, 110)), .line(p(166, 110)), .cubic(p(164, 150), p(136, 172), p(94, 172)), .cubic(p(52, 172), p(24, 150), p(22, 110)), .close], fill: 0x2E86AB),
-        box(18, 104, 152, 12, 0x3FA0C8, 6), line(44, 136, 144, 136, 0xFFFFFF, 4), box(68, 168, 52, 8, 0x236A88, 4),
-        // The bubble.
-        poly([(52, 56), (48, 76), (70, 58)], 0xC94021), box(28, 16, 84, 46, 0xC94021, 20),
-        circle(52, 39, 5, 0xFFFFFF), circle(70, 39, 5, 0xFFFFFF), circle(88, 39, 5, 0xFFFFFF),
+    /// A pig's face with a leaf on top, for the nutrition project.
+    static let pig: [ArtPiece] = [
+        // Leaf.
+        line(100, 52, 100, 34, 0x4FA35B, 5),
+        ArtPiece(ops: [.move(p(100, 36)), .cubic(p(98, 14), p(118, 6), p(138, 12)), .cubic(p(136, 32), p(118, 42), p(100, 36)), .close], fill: 0x7CCB7A),
+        ArtPiece(ops: [.move(p(100, 38)), .cubic(p(98, 22), p(84, 16), p(68, 20)), .cubic(p(70, 36), p(84, 44), p(100, 38)), .close], fill: 0x5DB565),
+        // Head.
+        ArtPiece(ops: [.ellipse(CGRect(x: 16, y: 46, width: 168, height: 134))], fill: 0xFFBFCD),
+        // Floppy ears over it.
+        ArtPiece(ops: [.move(p(78, 54)), .cubic(p(56, 30), p(28, 32), p(20, 50)), .cubic(p(16, 74), p(24, 92), p(34, 96)), .close], fill: 0xF592AB),
+        ArtPiece(ops: [.move(p(122, 54)), .cubic(p(144, 30), p(172, 32), p(180, 50)), .cubic(p(184, 74), p(176, 92), p(166, 96)), .close], fill: 0xF592AB),
+        ArtPiece(ops: [.move(p(62, 58)), .cubic(p(48, 46), p(36, 46), p(31, 56)), .cubic(p(28, 70), p(31, 79), p(36, 82)), .close], fill: 0xE0708F),
+        ArtPiece(ops: [.move(p(138, 58)), .cubic(p(152, 46), p(164, 46), p(169, 56)), .cubic(p(172, 70), p(169, 79), p(164, 82)), .close], fill: 0xE0708F),
+        // Cheeks.
+        ArtPiece(ops: [.ellipse(CGRect(x: 28, y: 126, width: 34, height: 22))], fill: 0xFF93AC), ArtPiece(ops: [.ellipse(CGRect(x: 138, y: 126, width: 34, height: 22))], fill: 0xFF93AC),
+        // Big eyes, low and wide apart.
+        ArtPiece(ops: [.ellipse(CGRect(x: 49, y: 92, width: 28, height: 32))], fill: 0x3A2030), ArtPiece(ops: [.ellipse(CGRect(x: 123, y: 92, width: 28, height: 32))], fill: 0x3A2030),
+        circle(69, 101, 6, 0xFFFFFF), circle(143, 101, 6, 0xFFFFFF), circle(58, 115, 3.5, 0xFFFFFF), circle(132, 115, 3.5, 0xFFFFFF),
+        // Snout and a small smile.
+        ArtPiece(ops: [.ellipse(CGRect(x: 78, y: 114, width: 44, height: 29))], fill: 0xF592AB), ArtPiece(ops: [.ellipse(CGRect(x: 88, y: 122, width: 7, height: 12))], fill: 0xB84A69), ArtPiece(ops: [.ellipse(CGRect(x: 105, y: 122, width: 7, height: 12))], fill: 0xB84A69),
+        ArtPiece(ops: [.move(p(88, 151)), .cubic(p(90, 159), p(99, 159), p(100, 152)), .cubic(p(101, 159), p(110, 159), p(112, 151))], stroke: 0xB84A69, width: 4),
     ]
 
     // MARK: Snail

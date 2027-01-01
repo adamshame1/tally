@@ -20,7 +20,7 @@ enum Accent: String, CaseIterable, Identifiable {
 }
 
 enum AppIcon: String, CaseIterable, Identifiable {
-    case castle = "Castle", earth = "Earth", lighthouse = "Lighthouse", cottage = "Cottage", shell = "Shell", classic = "Classic"
+    case castle = "Castle", earth = "Earth", lighthouse = "Lighthouse", cottage = "Cottage", shell = "Shell", pig = "Pig", classic = "Classic"
     var id: String { rawValue }
     /// The name iPhone knows it by. nil is the one the app comes with.
     var file: String? { self == .castle ? nil : "Icon" + rawValue }

@@ -67,6 +67,13 @@ struct TrailSmall: View {
     }
 }
 
+/// The dark background of the nutrition project's widget and the pig icon.
+struct Navy: View {
+    var body: some View {
+        LinearGradient(colors: [Color(red: 0.04, green: 0.08, blue: 0.22), Color(red: 0.10, green: 0.20, blue: 0.44)], startPoint: .top, endPoint: .bottom)
+    }
+}
+
 /// A way into the nutrition project.
 struct ProjectTile: View {
     /// Whether the project's link has been added in the app.
@@ -74,7 +81,7 @@ struct ProjectTile: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            Artwork(pieces: SnailArt.bowl)
+            Artwork(pieces: SnailArt.pig)
             Label("Ask Claude", systemImage: "bubble.left.fill").font(.headline)
             Text(ready ? "Nutrition project" : "Tap to add your project").font(.caption).foregroundStyle(.primary.opacity(0.7))
         }
