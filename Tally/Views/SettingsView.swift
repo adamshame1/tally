@@ -5,7 +5,6 @@ struct SettingsView: View {
     @Environment(ProfileStore.self) private var profile
 
     @State private var checking = false
-    @AppStorage(Prefs.appearance) private var appearance = Appearance.system
     @AppStorage(Prefs.stepGoal) private var stepGoal = Prefs.defaultStepGoal
     @AppStorage(Prefs.companionName) private var companionName = Prefs.defaultCompanionName
 
@@ -13,11 +12,10 @@ struct SettingsView: View {
         @Bindable var profile = profile
         NavigationStack {
             Form {
-                Section("Appearance") {
-                    Picker("Appearance", selection: $appearance) {
-                        ForEach(Appearance.allCases) { Text($0.label).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
+                Section {
+                    NavigationLink("Appearance") { AppearanceView() }
+                } footer: {
+                    Text("Colours, app icon and widget backgrounds.")
                 }
 
                 Section {

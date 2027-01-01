@@ -24,7 +24,8 @@ enum ClaudeText {
         When I tell you what I ate, or show you a photo of it, work out the calories, protein, carbs, fat and sugar and save it \
         right away with the log_food tool. Don't ask first. Use one entry per food, with totals for the amount I ate. \
         Assume normal Singapore portions unless I say otherwise. Then tell me what you logged. \
-        Don't log anything when I only ask a question about a food or plan a meal.
+        Don't log anything when I only ask a question about a food or plan a meal. \
+        Before you answer anything about my day, what I have left, my meals, weight, steps or workouts, read my diary with the read_tally tool.
         """
 
     static func foods(in text: String) -> [Food] {

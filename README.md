@@ -83,7 +83,7 @@ The list in the app, `Tally/Food/foods.tsv`, holds foods sold in Singapore and M
 
 ## Log food with Claude
 
-The easiest way is the connector: Claude saves what you ate straight to the app. See [Connector](Connector/README.md). Without it:
+The easiest way is the connector: Claude saves what you ate straight to the app, and can read your diary if you turn that on. See [Connector](Connector/README.md). Without it:
 
 
 Settings > Claude > Copy instructions for Claude, then either:

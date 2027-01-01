@@ -3,19 +3,6 @@ import SwiftUI
 import UserNotifications
 import WidgetKit
 
-enum Appearance: String, CaseIterable, Identifiable {
-    case system, light, dark
-    var id: String { rawValue }
-    var label: String { self == .system ? "Automatic" : rawValue.capitalized }
-    var scheme: ColorScheme? {
-        switch self {
-        case .system: return nil
-        case .light: return .light
-        case .dark: return .dark
-        }
-    }
-}
-
 /// One log for the app and its Shortcuts action, which can run without a window.
 enum FoodLog {
     static let container: ModelContainer = {
@@ -35,6 +22,7 @@ struct TallyApp: App {
     @State private var health = HealthStore()
     @State private var profile = ProfileStore()
     @State private var backups = AutoBackup()
+    @AppStorage(Prefs.accent) private var accent = Accent.red
 
     init() {
         // Set before launch ends, or a tap on the reminder that opens the app is missed.
@@ -50,7 +38,7 @@ struct TallyApp: App {
                 RootView()
                 #endif
             }
-                .tint(Theme.eaten)
+                .tint(accent.color)
                 .environment(health)
                 .environment(profile)
                 .environment(backups)
@@ -100,18 +88,32 @@ private struct RootView: View {
         }
         .task {
             await ClaudeInbox.shared.check(context: context)
+            await share(fresh: true)
             await backups.run(context: context, profile: profile.value)
         }
         .onChange(of: phase) { _, new in
             if new == .active {
                 Task {
                     await ClaudeInbox.shared.check(context: context)
+                    await share(fresh: false)
                     await backups.run(context: context, profile: profile.value)
                 }
             }
             // Leaving the app is the last moment before the widget can be seen.
-            if new == .background { updateWidget() }
+            if new == .background {
+                updateWidget()
+                // A few seconds to finish, so Claude reads what was just logged.
+                let time = UIApplication.shared.beginBackgroundTask()
+                Task {
+                    await share(fresh: false)
+                    UIApplication.shared.endBackgroundTask(time)
+                }
+            }
         }
+    }
+
+    private func share(fresh: Bool) async {
+        await ClaudeInbox.shared.share(context: context, health: health, profile: profile.value, fresh: fresh)
     }
 
     private func updateWidget() {

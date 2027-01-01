@@ -40,6 +40,30 @@ struct Foods {
             check(ClaudeMail.link(text)?.absoluteString == "https://adam.me.workers.dev/\(key)", "link in \(text)")
         }
         for bad in ["http://adam.me.workers.dev/\(key)", "https://github.com/adamshame1/tally", ""] { check(ClaudeMail.link(bad) == nil, "not a link: \(bad)") }
+        let project = "https://claude.ai/project/0198c5b1-1f2e-7a3b-9c4d-5e6f7a8b9c0d"
+        for text in [project, " \(project)?tab=files\n", project + "/"] { check(ClaudeMail.project(text)?.absoluteString == project, "project in \(text)") }
+        for bad in ["https://claude.ai/projects", "https://claude.ai/chat/0198c5b1-1f2e-7a3b-9c4d-5e6f7a8b9c0d", "https://evil.sg/project/0198c5b1-1f2e-7a3b-9c4d-5e6f7a8b9c0d"] { check(ClaudeMail.project(bad) == nil, "not a project: \(bad)") }
+
+        // What Claude reads.
+        var calendar = Calendar(identifier: .gregorian); calendar.timeZone = zone
+        let today = calendar.startOfDay(for: now)
+        func back(_ days: Int) -> Date { calendar.date(byAdding: .day, value: -days, to: today)! }
+        func food(_ name: String, _ kcal: Double, _ at: Date, _ macros: Macros = Macros()) -> ClaudeDiary.Entry { .init(name: name, kcal: kcal, eatenAt: at, estimated: true, macros: macros) }
+        var profile = Profile(); profile.nutritionGoal = Macros(130, nil, nil, 25); profile.goalKg = 65
+        let diary = ClaudeDiary(
+            foods: [food("Laksa", 590.4, today.addingTimeInterval(45_000), Macros(26, 58)), food("Kaya toast", 300, today.addingTimeInterval(28_800), Macros(8)),
+                    food("Old", 100, back(30)), food("Oldest", 100, back(29)), food("Later", 100, now.addingTimeInterval(3600))],
+            steps: [today: 5200, back(1): 8000], active: [today: 310.6], weights: [(back(40), 72), (back(3), 70.04), (back(1), 69.9)],
+            lifts: [Lift(title: "Push", start: back(2), end: back(2).addingTimeInterval(3660), exercises: [
+                .init(name: "Bench", sets: [.init(type: "warmup", kg: 80, reps: 1), .init(type: "normal", kg: 60, reps: 8), .init(type: "normal", kg: 62.5, reps: 6)]), .init(name: "Pull Up", sets: [.init(type: "normal", reps: 8)])])],
+            profile: profile, target: 2000, stepGoal: 8000, now: now, calendar: calendar)
+        check(diary.today == "2026-12-30" && diary.days.map(\.date) == ["2026-12-30", "2026-12-29", "2026-12-01"], "30 days, newest first, without empty ones")
+        check(diary.days[0].foods.map(\.name) == ["Kaya toast", "Laksa"] && diary.days[0].foods[1].time == "12:30", "foods in order, without later ones")
+        check(diary.days[0].eaten_kcal == 890 && diary.days[0].protein_g == 34 && diary.days[0].fat_g == nil && diary.days[0].active_kcal_burned == 311, "day totals")
+        check(diary.weights.map(\.kg) == [69.9, 70], "weights")
+        check(diary.workouts.map(\.minutes) == [61] && diary.workouts[0].exercises == ["Bench: 2 sets, best 62.5 kg x 6", "Pull Up: 1 sets, best 8 reps"], "workouts without warm-ups")
+        let sent = try JSONSerialization.jsonObject(with: JSONEncoder().encode(diary)) as! [String: Any]
+        check(Set(sent.keys).isSuperset(of: ["today", "days", "weights", "workouts", "goals"]) && (sent["goals"] as! [String: Any])["fat_g"] == nil, "what the connector expects")
         print("foods: all checks passed")
     }
 }

@@ -50,7 +50,7 @@ open summary -checkScreen training -trainingPart Summary
 open coach -checkScreen training -trainingPart Coach
 open empty -checkScreen empty -trainingPart Weights
 open emptysummary -checkScreen empty -trainingPart Summary
-for screen in progress body lift exercise weight reminder nutrition settings; do open $screen -checkScreen $screen; done
+for screen in progress body lift exercise weight reminder nutrition settings appearance; do open $screen -checkScreen $screen; done
 if [ -n "$failed" ]; then
   find ~/Library/Logs/DiagnosticReports -name 'Tally*' -exec head -c 6000 {} \; || true
   exit 1

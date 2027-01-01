@@ -42,7 +42,8 @@ jobs:
       - name: Barcodes, food list and Claude connector
         run: |
           swiftc -swift-version 5 -parse-as-library -o "$RUNNER_TEMP/foods" Checks/foods.swift Tally/Food/PackagedFood.swift Tally/Food/OpenFoodFacts.swift \
-            Tally/Core/ClaudeMail.swift Shared/Macros.swift
+            Tally/Core/ClaudeMail.swift Tally/Core/ClaudeDiary.swift Tally/Training/Lifts.swift Shared/TrainingSession.swift Shared/Macros.swift \
+            Shared/WeightPlan.swift Shared/EnergyMath.swift
           "$RUNNER_TEMP/foods" Tally/Food/foods.tsv
       - name: Build the app
         run: |
@@ -82,7 +83,7 @@ jobs:
           xcodebuild -version
       - name: Draw the walking and nutrition widgets
         run: |
-          swiftc -swift-version 5 -parse-as-library -o draw Checks/widget.swift TallyWidget/TrailViews.swift TallyWidget/Backdrop.swift TallyWidget/NutritionViews.swift Shared/NutritionBar.swift Shared/Macros.swift \
+          swiftc -swift-version 5 -parse-as-library -o draw Checks/widget.swift TallyWidget/TrailViews.swift Shared/Backdrop.swift TallyWidget/NutritionViews.swift Shared/NutritionBar.swift Shared/Macros.swift \
             Shared/Companion.swift Shared/CompanionView.swift Shared/SnailArt.swift
           ./draw widget.png
           # In the log as text, to look at without downloading anything.

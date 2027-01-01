@@ -6,7 +6,7 @@ struct TrailWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "TrailWidget", provider: Provider()) { entry in
             TrailWidgetView(today: entry.today)
-                .containerBackground(for: .widget) { Backdrop() }
+                .look()
                 .widgetURL(URL(string: "tally://walk"))
         }
         .configurationDisplayName("Snail trail")

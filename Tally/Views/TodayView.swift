@@ -213,6 +213,10 @@ private struct DayList: View {
             }
             .foregroundStyle(.primary)
 
+            if let project = ClaudeInbox.shared.project {
+                Section { Link(destination: project) { Label("Open nutrition project", systemImage: "bubble.left.and.text.bubble.right") } }
+            }
+
             Section("Eaten") {
                 let photos = firstPhotos
                 ForEach(foods) { food in

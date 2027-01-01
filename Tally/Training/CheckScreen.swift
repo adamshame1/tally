@@ -44,6 +44,7 @@ struct CheckScreen: View {
                         }.joined(separator: "\n\n")
                     }
                 case "progress": NavigationStack { List { ProgressSections(lifts: LiftStore.shared.lifts) } }
+                case "appearance": NavigationStack { AppearanceView() }
                 case "settings": Form { ClaudeSection() }
                 case "nutrition":
                     // The numbers from the widget, to compare the colours.

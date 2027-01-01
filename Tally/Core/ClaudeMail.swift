@@ -31,8 +31,19 @@ enum ClaudeMail {
     }
 
     static func foods(from data: Data) throws -> [Food] {
-        struct Answer: Decodable { var foods: [Food] }
-        return try JSONDecoder().decode(Answer.self, from: data).foods
+        try JSONDecoder().decode(Answer.self, from: data).foods
+    }
+
+    struct Answer: Decodable {
+        var foods: [Food]
+        /// Missing in connectors set up before Claude could read the diary.
+        var readsDiary: Bool?
+    }
+
+    /// A project's page on claude.ai, which opens in the Claude app. Anything after the project's number would open the website instead.
+    static func project(_ text: String) -> URL? {
+        guard let found = text.range(of: #"https://claude\.ai/project/[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"#, options: .regularExpression) else { return nil }
+        return URL(string: String(text[found]))
     }
 
     /// Reads the private link from whatever was pasted, with or without "/mcp" at the end.

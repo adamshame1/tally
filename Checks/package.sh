@@ -8,6 +8,10 @@ mkdir "$work/Payload"
 cp -R "$app" "$work/Payload/Tally.app"
 app="$work/Payload/Tally.app"
 id=$(defaults read "$app/Info" CFBundleIdentifier)
+# Every icon that can be chosen in the app has to be listed, or iPhone refuses to switch to it.
+for icon in Tally/Assets.xcassets/Icon*.appiconset; do
+  plutil -extract "CFBundleIcons.CFBundleAlternateIcons.$(basename "$icon" .appiconset)" json -o - "$app/Info.plist"
+done
 sign() {
   sed "s/\$(TALLY_BUNDLE_ID)/$id/g" "$2" > "$work/permissions.plist"
   codesign --force --sign - --entitlements "$work/permissions.plist" --generate-entitlement-der "$1"

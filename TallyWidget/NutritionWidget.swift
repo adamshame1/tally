@@ -7,7 +7,7 @@ struct NutritionWidget: Widget {
         StaticConfiguration(kind: "NutritionWidget", provider: Provider()) { entry in
             NutritionBars(bars: entry.today.map(bars), message: entry.today == nil
                 ? "Open the app once to start." : "Set nutrition goals on the Day screen.")
-                .containerBackground(for: .widget) { Backdrop(hills: false) }
+                .look(ground: false)
                 .widgetURL(URL(string: "tally://day"))
         }
         .configurationDisplayName("Nutrition goals")

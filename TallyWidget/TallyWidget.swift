@@ -13,7 +13,7 @@ struct TallyWidgets: WidgetBundle {
 struct TallyWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "TallyWidget", provider: Provider()) { entry in
-            WidgetView(entry: entry).containerBackground(for: .widget) { Backdrop() }
+            WidgetView(entry: entry).look()
         }
         .configurationDisplayName("Tally")
         .description("Today's steps, calories and your companion.")

@@ -31,11 +31,16 @@ struct Draw {
                         }
                     }
                     HStack(spacing: 12) {
+                        ForEach(WidgetScene.allCases) { scene in
+                            TrailSmall(walk: Walk(steps: 8600, goal: 8000, name: nil)).padding(16).frame(width: 158, height: 158).background(Backdrop(scene: scene))
+                        }
+                    }
+                    HStack(spacing: 12) {
                         ForEach(days.indices, id: \.self) { day in
                             // The biggest and the smallest small widget.
                             let side = day == 1 ? 141.0 : 158
                             NutritionBars(bars: days[day], message: "Set nutrition goals on the Day screen.")
-                                .padding(16).frame(width: side, height: side).background(Backdrop(hills: false))
+                                .padding(16).frame(width: side, height: side).background(Backdrop(ground: false))
                         }
                     }
                 }

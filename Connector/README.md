@@ -17,10 +17,20 @@ Tell Claude what you ate, and it appears in the Tally app the next time you open
 
 The first time Claude logs a food it asks for permission. Choose Always allow so it doesn't ask again.
 
+## Let Claude read Tally
+
+In Tally, turn on Settings > Claude connector > **Let Claude read Tally**. Then ask Claude things like "what can I still eat today?" or "how was my protein this week?".
+The last 30 days of foods, goals, steps, calories burned, weight and workouts are kept in your own Cloudflare account. Turning it off deletes them there.
+
+## Update it
+
+Cloudflare made a copy of this folder in your GitHub, called `adam-foods`. Replace its `src/index.js` with [the newest one](src/index.js) and commit:
+Cloudflare puts it online by itself, and your private link stays the same. Then start a new chat in Claude. If Claude doesn't see the new tool, remove the connector there and add the same link again.
+
 ## Good to know
 
 - Foods wait at Cloudflare until the app collects them, and are deleted from there after that. The app checks when it's opened, or when you pull down on the Day screen.
-- Anyone with the private link can add foods to your log and read the ones still waiting. Don't post it anywhere. To get a new one, delete the Worker in Cloudflare and set it up again.
+- Anyone with the private link can add foods to your log, and read the ones still waiting and the diary you share with Claude. Don't post it anywhere. To get a new one, delete the Worker in Cloudflare and set it up again.
 - Claude's numbers are estimates, and are marked that way in the log.
 
 `check.mjs` tests it; how to run that is written at the top of the file.

@@ -40,6 +40,7 @@ struct DaySnapshot: Codable, Equatable {
 /// Setting names, saved on this phone only.
 enum Prefs {
     static let appearance = "appearance"
+    static let accent = "accent"
     static let stepGoal = "stepGoal"
     static let companionName = "companionName"
 
@@ -52,7 +53,7 @@ enum SharedStore {
     private static let key = "daySnapshot"
 
     /// "group." + the app's bundle identifier, matching both .entitlements files.
-    private static var defaults: UserDefaults? {
+    static var defaults: UserDefaults? {
         var id = Bundle.main.bundleIdentifier ?? ""
         if id.hasSuffix(".widget") { id.removeLast(".widget".count) }
         return UserDefaults(suiteName: "group." + id)
