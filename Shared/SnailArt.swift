@@ -27,28 +27,54 @@ enum SnailArt {
     /// A home without the snail.
     static func pieces(homeOnly home: Home) -> [ArtPiece] { house(home) }
 
-    /// A pig's face with a leaf on top, for the nutrition project.
+    /// A chibi pig holding an apple, for the nutrition project.
     static let pig: [ArtPiece] = [
-        // Leaf.
-        line(100, 52, 100, 34, 0x4FA35B, 5),
-        ArtPiece(ops: [.move(p(100, 36)), .cubic(p(98, 14), p(118, 6), p(138, 12)), .cubic(p(136, 32), p(118, 42), p(100, 36)), .close], fill: 0x7CCB7A),
-        ArtPiece(ops: [.move(p(100, 38)), .cubic(p(98, 22), p(84, 16), p(68, 20)), .cubic(p(70, 36), p(84, 44), p(100, 38)), .close], fill: 0x5DB565),
-        // Head.
-        ArtPiece(ops: [.ellipse(CGRect(x: 16, y: 46, width: 168, height: 134))], fill: 0xFFBFCD),
-        // Floppy ears over it.
-        ArtPiece(ops: [.move(p(78, 54)), .cubic(p(56, 30), p(28, 32), p(20, 50)), .cubic(p(16, 74), p(24, 92), p(34, 96)), .close], fill: 0xF592AB),
-        ArtPiece(ops: [.move(p(122, 54)), .cubic(p(144, 30), p(172, 32), p(180, 50)), .cubic(p(184, 74), p(176, 92), p(166, 96)), .close], fill: 0xF592AB),
-        ArtPiece(ops: [.move(p(62, 58)), .cubic(p(48, 46), p(36, 46), p(31, 56)), .cubic(p(28, 70), p(31, 79), p(36, 82)), .close], fill: 0xE0708F),
-        ArtPiece(ops: [.move(p(138, 58)), .cubic(p(152, 46), p(164, 46), p(169, 56)), .cubic(p(172, 70), p(169, 79), p(164, 82)), .close], fill: 0xE0708F),
-        // Cheeks.
-        ArtPiece(ops: [.ellipse(CGRect(x: 28, y: 126, width: 34, height: 22))], fill: 0xFF93AC), ArtPiece(ops: [.ellipse(CGRect(x: 138, y: 126, width: 34, height: 22))], fill: 0xFF93AC),
-        // Big eyes, low and wide apart.
-        ArtPiece(ops: [.ellipse(CGRect(x: 49, y: 92, width: 28, height: 32))], fill: 0x3A2030), ArtPiece(ops: [.ellipse(CGRect(x: 123, y: 92, width: 28, height: 32))], fill: 0x3A2030),
-        circle(69, 101, 6, 0xFFFFFF), circle(143, 101, 6, 0xFFFFFF), circle(58, 115, 3.5, 0xFFFFFF), circle(132, 115, 3.5, 0xFFFFFF),
-        // Snout and a small smile.
-        ArtPiece(ops: [.ellipse(CGRect(x: 78, y: 114, width: 44, height: 29))], fill: 0xF592AB), ArtPiece(ops: [.ellipse(CGRect(x: 88, y: 122, width: 7, height: 12))], fill: 0xB84A69), ArtPiece(ops: [.ellipse(CGRect(x: 105, y: 122, width: 7, height: 12))], fill: 0xB84A69),
-        ArtPiece(ops: [.move(p(88, 151)), .cubic(p(90, 159), p(99, 159), p(100, 152)), .cubic(p(101, 159), p(110, 159), p(112, 151))], stroke: 0xB84A69, width: 4),
+        ArtPiece(ops: [.move(p(142, 166)), .cubic(p(158, 172), p(166, 156), p(154, 153)), .cubic(p(144, 151), p(146, 168), p(164, 163))], stroke: 0x7A3247, width: 10),
+        ArtPiece(ops: [.move(p(142, 166)), .cubic(p(158, 172), p(166, 156), p(154, 153)), .cubic(p(144, 151), p(146, 168), p(164, 163))], stroke: 0xFF9DB5, width: 5),
+        ArtPiece(ops: [.move(p(68, 122)), .cubic(p(56, 142), p(54, 172), p(70, 184)), .cubic(p(86, 190), p(114, 190), p(130, 184)), .cubic(p(146, 172), p(144, 142), p(132, 122)), .close], fill: 0xFFC2D1, stroke: 0x7A3247, width: 5),
+        oval(100, 170, 23, 16, 0xFFDCE4),
+        oval(74, 184, 17.5, 11.5, 0x7A3247),
+        oval(74, 184, 15, 9, 0xFF9DB5),
+        oval(126, 184, 17.5, 11.5, 0x7A3247),
+        oval(126, 184, 15, 9, 0xFF9DB5),
+        ArtPiece(ops: [.move(p(34, 66)), .cubic(p(18, 46), p(18, 20), p(38, 16)), .cubic(p(58, 13), p(76, 26), p(84, 40)), .close], fill: 0xFFC2D1, stroke: 0x7A3247, width: 5),
+        ArtPiece(ops: [.move(p(166, 66)), .cubic(p(182, 46), p(182, 20), p(162, 16)), .cubic(p(142, 13), p(124, 26), p(116, 40)), .close], fill: 0xFFC2D1, stroke: 0x7A3247, width: 5),
+        ArtPiece(ops: [.move(p(40, 56)), .cubic(p(29, 44), p(29, 29), p(41, 26)), .cubic(p(53, 24), p(64, 31), p(70, 40)), .close], fill: 0xFF9DB5),
+        ArtPiece(ops: [.move(p(160, 56)), .cubic(p(171, 44), p(171, 29), p(159, 26)), .cubic(p(147, 24), p(136, 31), p(130, 40)), .close], fill: 0xFF9DB5),
+        ArtPiece(ops: [.move(p(100, 30)), .cubic(p(142, 30), p(174, 54), p(178, 88)), .cubic(p(181, 118), p(152, 134), p(100, 134)), .cubic(p(48, 134), p(19, 118), p(22, 88)), .cubic(p(26, 54), p(58, 30), p(100, 30)), .close], fill: 0xFFC2D1, stroke: 0x7A3247, width: 5),
+        oval(70, 46, 15, 6, 0xFFDCE4),
+        oval(41, 113, 13, 8, 0xFF8FA9),
+        oval(159, 113, 13, 8, 0xFF8FA9),
+        oval(62, 91, 13.5, 16.5, 0x3A1C2A),
+        oval(138, 91, 13.5, 16.5, 0x3A1C2A),
+        oval(62, 99, 9, 7, 0x8A4A5E),
+        oval(138, 99, 9, 7, 0x8A4A5E),
+        oval(57.5, 84, 5.8, 6.6, 0xFFFFFF),
+        oval(66.5, 98, 2.8, 3.1, 0xFFFFFF),
+        oval(133.5, 84, 5.8, 6.6, 0xFFFFFF),
+        oval(142.5, 98, 2.8, 3.1, 0xFFFFFF),
+        oval(100, 101, 15, 10.5, 0xFF9DB5),
+        oval(94.5, 101, 2.4, 3.8, 0xA8435F),
+        oval(105.5, 101, 2.4, 3.8, 0xA8435F),
+        ArtPiece(ops: [.move(p(92, 117)), .cubic(p(95, 123), p(105, 123), p(108, 117))], stroke: 0x7A3247, width: 4),
+        oval(93, 156, 15.5, 16.5, 0x7A3247),
+        oval(93, 156, 13, 14, 0xE5484D),
+        oval(107, 156, 15.5, 16.5, 0x7A3247),
+        oval(107, 156, 13, 14, 0xE5484D),
+        oval(93, 156, 13, 14, 0xE5484D),
+        oval(100, 157, 14, 13, 0xE5484D),
+        oval(90, 150, 3.5, 4.5, 0xFF9A94),
+        ArtPiece(ops: [.move(p(100, 145)), .cubic(p(100, 140), p(101, 137), p(104, 134))], stroke: 0x6B4226, width: 4),
+        ArtPiece(ops: [.move(p(104, 139)), .cubic(p(108, 130), p(118, 130), p(122, 133)), .cubic(p(119, 142), p(110, 144), p(104, 139)), .close], fill: 0x6CC070, stroke: 0x7A3247, width: 2.5),
+        ArtPiece(ops: [.move(p(68, 143)), .cubic(p(72, 150), p(76, 153), p(82, 155))], stroke: 0x7A3247, width: 19),
+        ArtPiece(ops: [.move(p(132, 143)), .cubic(p(128, 150), p(124, 153), p(118, 155))], stroke: 0x7A3247, width: 19),
+        ArtPiece(ops: [.move(p(68, 143)), .cubic(p(72, 150), p(76, 153), p(82, 155))], stroke: 0xFFC2D1, width: 14),
+        ArtPiece(ops: [.move(p(132, 143)), .cubic(p(128, 150), p(124, 153), p(118, 155))], stroke: 0xFFC2D1, width: 14),
     ]
+
+    private static func oval(_ x: Double, _ y: Double, _ rx: Double, _ ry: Double, _ color: UInt32) -> ArtPiece {
+        ArtPiece(ops: [.ellipse(CGRect(x: x - rx, y: y - ry, width: 2 * rx, height: 2 * ry))], fill: color)
+    }
 
     // MARK: Snail
 
